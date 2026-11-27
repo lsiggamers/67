@@ -17,9 +17,6 @@
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
 
-#define DEFAULT_CHARACTER_WIDTHX 16
-#define DEFAULT_CHARACTER_HEIGHTY 16
-
 
 class TileMap {
 private:
@@ -51,6 +48,7 @@ public:
             globalShutoff = true; // Set globalShutoff to true to indicate an error
         }
     }
+<<<<<<< HEAD
 
     /*
     // Deconstructer, making sure textures are unloaded
@@ -61,6 +59,8 @@ public:
         }
     }
         */
+=======
+>>>>>>> 8c21822 (WIP game)
 };
 
 
@@ -274,7 +274,11 @@ public:
 
     // Render the Character
     void render() {
+<<<<<<< HEAD
         DrawTexture(characterTexture, characterPosition.x - DEFAULT_CHARACTER_WIDTHX / 2, characterPosition.y - DEFAULT_CHARACTER_HEIGHTY / 2, WHITE);
+=======
+        DrawTexture(characterTexture, characterPosition.x + (windowSize.x / TILE_GRID_SIZE_X) / 2, characterPosition.y + (windowSize.y / TILE_GRID_SIZE_Y) / 2, WHITE);
+>>>>>>> 8c21822 (WIP game)
     }
 };
 
@@ -285,15 +289,15 @@ private:
     // Store the program for how the npc should move
 public:
     // Default constructor
+<<<<<<< HEAD
     NPC(const char* characterTexturePath, float startX, float startY, bool hostile = false) : hostile(hostile) {
         characterTexture = loadTexture(characterTexturePath, DEFAULT_CHARACTER_WIDTHX, DEFAULT_CHARACTER_HEIGHTY);
+=======
+    NPC(const char* characterTexturePath, float startX, float startY) {
+        characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
+>>>>>>> 8c21822 (WIP game)
         characterPosition.x = startX;
         characterPosition.y = startY;
-    }
-
-    // Deconstructer, making sure textures are unloaded
-    ~NPC() {
-        UnloadTexture(characterTexture);
     }
 };
 
@@ -323,14 +327,9 @@ public:
 
     // Default constructer
     Player(const char* characterTexturePath, float startX, float startY) {
-        characterTexture = loadTexture(characterTexturePath, DEFAULT_CHARACTER_WIDTHX, DEFAULT_CHARACTER_HEIGHTY);
+        characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
         characterPosition.x = startX;
         characterPosition.y = startY;
-    }
-
-    // Deconstructer, making sure textures are unloaded
-    ~Player() {
-        UnloadTexture(characterTexture);
     }
 };
 

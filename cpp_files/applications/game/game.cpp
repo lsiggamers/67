@@ -5,14 +5,13 @@
 
 #include <cstdint>
 #include <chrono>
-#include <atomic>
 #include <vector>
 
 std::vector<Level> levels;
 std::vector<NPC> NPCs;
 std::vector<Player> players;
 
-static std::atomic<uint8_t> currentLevel(0);
+static uint8_t currentLevel(0);
 static bool firstLaunch = true;
 
 // Main input handling function for the game application
@@ -32,7 +31,7 @@ static void render() {
         levels.at(int(currentLevel)).render();  
     }
     if (!NPCs.empty()) {
-        for (int i = 0; i < NPCs.size(); i++) {
+        for (int8_t i = 0; i < NPCs.size(); i++) {
             NPCs.at(i).render();
         }
     }
