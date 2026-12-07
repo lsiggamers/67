@@ -12,10 +12,19 @@
     std::string FPS;
 #endif
 
+#define FPSLIMITED false
+#if FPSLIMITED
+    #define FPSLIMIT 60
+#endif
+
 int main() {
     openApplication = 0;
     importApplauncherSettings();
     InitWindow(windowSize.x, windowSize.y, "AppLauncher");
+#if FPSLIMITED
+    SetTargetFPS(FPSLIMIT);
+#endif
+    
     SetExitKey(0);
 
     // Loading textures and applications

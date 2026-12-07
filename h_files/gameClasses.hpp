@@ -12,10 +12,12 @@
 
 #define developerMode true
 
-#define playerSpeed 0.1f
+#define playerSpeed 1
 
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
+
+#define GRAVITY
 
 
 class TileMap {
@@ -235,17 +237,17 @@ public:
 
 class CharacterPosition {
 public:
-    float x; // x-position
-    float y; // y-position
+    int x; // x-position
+    int y; // y-position
 
     // Default move function, if you want to set the value use setX() and/or setY()
-    void move(float leftRight, float upDown) {
-        x =+ leftRight;
-        y =+ upDown;
+    void move(int leftRight, int upDown) {
+        x += leftRight;
+        y += upDown;
     }
 
     // Default constructor
-    CharacterPosition(float x = 0, float y = 0) : x(x), y(y) {}
+    CharacterPosition(int x = 0, int y = 0) : x(x), y(y) {}
 };
 
 
@@ -255,7 +257,7 @@ protected:
     CharacterPosition characterPosition; // The current position of the character
 public:
     // Default move function
-    void move(float leftRight = 0.0f, float upDown = 0.0f) {
+    void move(int leftRight = 0, int upDown = 0) {
         characterPosition.move(leftRight, upDown);
     }
 
@@ -272,7 +274,7 @@ private:
     // Store the program for how the npc should move
 public:
     // Default constructor
-    NPC(const char* characterTexturePath, float startX, float startY, bool hostile = false) : hostile(hostile) {
+    NPC(const char* characterTexturePath, int startX, int startY, bool hostile = false) : hostile(hostile) {
         characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
         characterPosition.x = startX;
         characterPosition.y = startY;
@@ -283,33 +285,43 @@ public:
 class Player : public Character {
 private:
     bool moved;
-    Vector2 tempMove;
-    float movetimer;
-    const float movedelay = 0.5f;
+    CharacterPosition tempMove;
+    float moveTimer;
+    const float moveDelay = 0.01f;
+
+    void jump() {
+        std::cout << "Jumped\n";
+    }
 public:
 
     void input() {
         moveTimer += GetFrameTime();
+
         if (moveTimer < moveDelay) {return;}
+
         moveTimer = 0.0f;
-        tempMove.x = 0.0f;
-        tempMove.y = 0.0f;
+
+        tempMove.x = 0;
+        tempMove.y = 0;
         moved = false;
-        if (IsKeyPressed(KEY_D)) {
+
+        if (IsKeyDown(KEY_D)) {
             tempMove.x = playerSpeed;
             moved = true;
-        } else if (IsKeyPressed(KEY_A)) {
+        } else if (IsKeyDown(KEY_A)) {
             tempMove.x = -1 * playerSpeed;
             moved = true;
         }
-
         if (moved) {
             move(tempMove.x, tempMove.y);
+        }
+        if (IsKeyDown(KEY_SPACE)) {
+            jump();
         }
     }
 
     // Default constructer
-    Player(const char* characterTexturePath, float startX, float startY) {
+    Player(const char* characterTexturePath, int startX, int startY) {
         characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
         characterPosition.x = startX;
         characterPosition.y = startY;
