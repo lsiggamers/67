@@ -11,6 +11,7 @@
 #include "thing3d.hpp"
 #include "drawing.hpp"
 #include "game.hpp"
+#include "trigonometry.hpp"
 
 #include <vector>
 #include <cstdint>
@@ -67,6 +68,7 @@ void createApplications() {
     desktop.push_back(application(runThing3dApplication, "3d Thing"));
     desktop.push_back(application(runDrawingApplication, "Drawing"));
     desktop.push_back(application(runGameApplication, "Game"));
+    desktop.push_back(application(runTrigonometryApplication, "Trigonometry", loadTrigonometryTextures, unloadTrigonometryTextures));
 
     // Add the texture loader for system programs to the list, not application programs, as they are added in their respective application files
     systemTextureLoaders.push_back(loadBatteryTextures);

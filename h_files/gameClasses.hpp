@@ -17,7 +17,7 @@
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
 
-#define GRAVITY
+#define GRAVITY 10
 
 
 class TileMap {
@@ -237,17 +237,21 @@ public:
 
 class CharacterPosition {
 public:
-    int x; // x-position
-    int y; // y-position
+    int x_position; // x-position
+    int y_position; // y-position
+
+    int x_acceleration; // acceleration in x
+    int y_acceleration; // acceleration in y
 
     // Default move function, if you want to set the value use setX() and/or setY()
     void move(int leftRight, int upDown) {
-        x += leftRight;
-        y += upDown;
+        x_position += leftRight;
+        y_position += upDown;
     }
 
     // Default constructor
-    CharacterPosition(int x = 0, int y = 0) : x(x), y(y) {}
+    CharacterPosition(int x_position = 0, int y_position = 0, int x_acceleration = 0, int y_acceleration = 0)
+    : x_position(x_position), y_position(y_position), x_acceleration(x_acceleration), y_acceleration(y_acceleration) {}
 };
 
 
@@ -255,6 +259,10 @@ class Character {
 protected:
     Texture2D characterTexture; // The texture drawn when the character is rendered
     CharacterPosition characterPosition; // The current position of the character
+
+    bool floorContact() {
+        return false;
+    }
 public:
     // Default move function
     void move(int leftRight = 0, int upDown = 0) {
@@ -263,7 +271,7 @@ public:
 
     // Render the Character
     void render() {
-        DrawTexture(characterTexture, characterPosition.x + (windowSize.x / TILE_GRID_SIZE_X) / 2, characterPosition.y + (windowSize.y / TILE_GRID_SIZE_Y) / 2, WHITE);
+        DrawTexture(characterTexture, characterPosition.x_position + (windowSize.x / TILE_GRID_SIZE_X) / 2, characterPosition.y_position + (windowSize.y / TILE_GRID_SIZE_Y) / 2, WHITE);
     }
 };
 
@@ -276,8 +284,8 @@ public:
     // Default constructor
     NPC(const char* characterTexturePath, int startX, int startY, bool hostile = false) : hostile(hostile) {
         characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
-        characterPosition.x = startX;
-        characterPosition.y = startY;
+        characterPosition.x_position = startX;
+        characterPosition.y_position = startY;
     }
 };
 
@@ -301,19 +309,20 @@ public:
 
         moveTimer = 0.0f;
 
-        tempMove.x = 0;
-        tempMove.y = 0;
+        tempMove.x_position = 0;
+        tempMove.y_position = 0;
         moved = false;
 
         if (IsKeyDown(KEY_D)) {
-            tempMove.x = playerSpeed;
+            tempMove.x_position += playerSpeed;
             moved = true;
-        } else if (IsKeyDown(KEY_A)) {
-            tempMove.x = -1 * playerSpeed;
+        } 
+        if (IsKeyDown(KEY_A)) {
+            tempMove.x_position += -1 * playerSpeed;
             moved = true;
         }
         if (moved) {
-            move(tempMove.x, tempMove.y);
+            move(tempMove.x_position, tempMove.y_position);
         }
         if (IsKeyDown(KEY_SPACE)) {
             jump();
@@ -323,8 +332,8 @@ public:
     // Default constructer
     Player(const char* characterTexturePath, int startX, int startY) {
         characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
-        characterPosition.x = startX;
-        characterPosition.y = startY;
+        characterPosition.x_position = startX;
+        characterPosition.y_position = startY;
     }
 };
 
