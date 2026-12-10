@@ -7,8 +7,7 @@
 #include <thread>
 #include <chrono>
 
-#define DEVELOPERMODE true
-#if DEVELOPERMODE
+#if developerMode
     std::string FPS;
 #endif
 
@@ -42,7 +41,7 @@ int main() {
         BeginDrawing();
         desktop.at(openApplication).open();
         topMenu();
-#if DEVELOPERMODE
+#if developerMode
             FPS = ("FPS: " + std::to_string(GetFPS()));
             DrawRectangle(0, 0, MeasureText(FPS.c_str(), windowSize.y / 20) + 20, windowSize.y / 20 + 20, primaryColor);
             DrawText(FPS.c_str(), 10, 10, windowSize.y / 20, secondaryColor);

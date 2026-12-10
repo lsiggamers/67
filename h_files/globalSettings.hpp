@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#define developerMode true
+
 class application {
     private:
     std::function<void()> applicationFunc;
@@ -50,7 +52,7 @@ class application {
 
 // System Settings
 extern ScreenPosition windowSize;
-extern bool globalShutoff, developerMode, restart;
+extern bool globalShutoff, restart;
 extern std::vector<application> desktop;
 extern int openApplication;
 

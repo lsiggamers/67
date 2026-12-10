@@ -10,8 +10,6 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-#define developerMode true
-
 #define playerSpeed 1
 
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
