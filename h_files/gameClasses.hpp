@@ -139,6 +139,8 @@ private:
         }
     }
 public:
+    std::vector<Rectangle> tileRectangles; // Vector of rectangles representing the tiles, used for collision detection
+
     // Method to set a tile at a specific position in the grid
     void setTile(int x, int y, uint8_t tileType) {
         if (x >= 0 && x < TILE_GRID_SIZE_X && y >= 0 && y < TILE_GRID_SIZE_Y) {
@@ -180,6 +182,19 @@ public:
             }
             fileStream.close(); // Close the file stream after reading
             jsonData.clear(); // Clear the JSON data to free up memory
+
+            // Create and add a rectangle to the tileRectangles vector for each tile in the grid
+            for (int x = 0; x <  TILE_GRID_SIZE_X; x++) {
+                for (int y = 0; y < TILE_GRID_SIZE_Y; y++) {
+                    if (tileData[x][y] == 10) {continue;} // Skip blank tiles
+                    Rectangle tileRect;
+                    tileRect.x = x * (windowSize.x / TILE_GRID_SIZE_X);
+                    tileRect.y = y * (windowSize.y / TILE_GRID_SIZE_Y);
+                    tileRect.width = windowSize.x / TILE_GRID_SIZE_X;
+                    tileRect.height = windowSize.y / TILE_GRID_SIZE_Y;
+                    tileRectangles.push_back(tileRect);
+                }
+            }
         } else {
             std::cout << "Error: Invalid file format. Expected a JSON file in creation of LevelTiles.\n";
             globalShutoff = true; // Set globalShutoff to true to indicate an error
@@ -247,6 +262,16 @@ public:
         y_position += upDown;
     }
 
+    void clearAcceleration() {
+        x_acceleration = 0;
+        y_acceleration = 0;
+    }
+
+    void clearPosition() {
+        x_position = 0;
+        y_position = 0;
+    }
+
     // Default constructor
     CharacterPosition(int x_position = 0, int y_position = 0, int x_acceleration = 0, int y_acceleration = 0)
     : x_position(x_position), y_position(y_position), x_acceleration(x_acceleration), y_acceleration(y_acceleration) {}
@@ -296,19 +321,20 @@ private:
     const float moveDelay = 0.01f;
 
     void jump() {
-        std::cout << "Jumped\n";
+        if (floorContact()) {
+            characterPosition.y_acceleration = -1 * GRAVITY;
+        }
     }
 public:
-
-    void input() {
+    // Input handling for the player
+    void inputMove() {
         moveTimer += GetFrameTime();
 
         if (moveTimer < moveDelay) {return;}
 
         moveTimer = 0.0f;
 
-        tempMove.x_position = 0;
-        tempMove.y_position = 0;
+        tempMove.clearPosition();
         moved = false;
 
         if (IsKeyDown(KEY_D)) {

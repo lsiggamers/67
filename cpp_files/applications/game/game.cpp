@@ -15,20 +15,23 @@ static uint8_t currentLevel(0);
 static bool firstLaunch = true;
 
 // Main input handling function for the game application
-static void input() {
+static bool input() {
     if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_C)) {
         openApplication = 0;
+        return true;
     }
     if (!players.empty()) {
-        players.at(0).input();
+        players.at(0).inputMove();
     }
+    return false;
 }
 
 // Main rendering function for the game application
 static void render() {
+    auto level = levels.at(int(currentLevel));
     ClearBackground(primaryColor);
     if (!levels.empty()) {
-        levels.at(int(currentLevel)).render();  
+        level.render();  
     }
     if (!NPCs.empty()) {
         for (int8_t i = 0; i < NPCs.size(); i++) {
@@ -38,6 +41,11 @@ static void render() {
     if (!players.empty()) {
         players.at(0).render();
     }
+#if developerMode
+    for (int i = 0; i < level.levelTiles.tileRectangles.size(); i++) {
+        DrawRectangleLines(level.levelTiles.tileRectangles.at(i).x, level.levelTiles.tileRectangles.at(i).y, level.levelTiles.tileRectangles.at(i).width, level.levelTiles.tileRectangles.at(i).height, WHITE);
+    }
+#endif
 }
 
 // Resets the game state variables
@@ -59,7 +67,7 @@ void runGameApplication() {
     // If this is the first launch of the game, load the game textures and reset
     if (firstLaunch) {launchFunc(); return;}
 
-    input();
+    if (input()) {return;} // If input returns true, exit the game application
     render();
 
     if (openApplication == 0) {
