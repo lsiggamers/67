@@ -10,14 +10,16 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-#define playerSpeed 1
+#define playerSpeed 1 // Define the player acceleration in pixels per frame squared
 
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
 
-#define GRAVITY 10
+#define GRAVITY 10 // Define the gravity constant for the game, in pixels per second squared
 
+extern uint8_t currentLevel;
 
+// Class representing a tile map, which contains the textures for the tiles used in a level
 class TileMap {
 private:
     Texture2D tileTextures[10]; // Index 0 is debug; indices 1-9 are the tile textures
@@ -50,7 +52,7 @@ public:
     }
 };
 
-
+// Class representing the tiles in a level, including their textures and positions
 class LevelTiles {
 private:
     TileMap tileMap; // Instance of TileMap to manage tile textures
@@ -219,10 +221,24 @@ public:
                 tileData[x][y] = 10; // Initialize all tiles to be blank (represented by 10)
             }
         }
+#if developerMode
+        // Create and add a rectangle to the tileRectangles vector for each tile in the grid
+        for (int x = 0; x <  TILE_GRID_SIZE_X; x++) {
+            for (int y = 0; y < TILE_GRID_SIZE_Y; y++) {
+                if (tileData[x][y] == 10) {continue;} // Skip blank tiles
+                Rectangle tileRect;
+                tileRect.x = x * (windowSize.x / TILE_GRID_SIZE_X);
+                tileRect.y = y * (windowSize.y / TILE_GRID_SIZE_Y);
+                tileRect.width = windowSize.x / TILE_GRID_SIZE_X;
+                tileRect.height = windowSize.y / TILE_GRID_SIZE_Y;
+                tileRectangles.push_back(tileRect);
+            }
+        }
+#endif
     }
 };
 
-
+// Class representing a level in the game
 class Level {
 private:
     Texture2D levelBackgroundTexture; // Background texture for the level (No effect on gameplay)
@@ -248,6 +264,9 @@ public:
     ) {}
 };
 
+extern std::vector<Level> levels;
+
+// The positions and accelerations of a character in the game, used for both NPCs and Players
 class CharacterPosition {
 public:
     int x_position; // x-position
@@ -257,16 +276,27 @@ public:
     int y_acceleration; // acceleration in y
 
     // Default move function, if you want to set the value use setX() and/or setY()
+    void move(CharacterPosition tempMove) {
+        x_acceleration += tempMove.x_acceleration;
+        y_acceleration += tempMove.y_acceleration;
+        std::cout << "x_acceleration: " << x_acceleration << ", y_acceleration: " << y_acceleration << "\n";
+        x_position += x_acceleration;
+        y_position += y_acceleration;
+    }
+
+    // Manual move function, if you want to set the value use setX() and/or setY()
     void move(int leftRight, int upDown) {
         x_position += leftRight;
         y_position += upDown;
     }
 
+    // Clears the acceleration values
     void clearAcceleration() {
         x_acceleration = 0;
         y_acceleration = 0;
     }
 
+    // Clears the position values
     void clearPosition() {
         x_position = 0;
         y_position = 0;
@@ -277,28 +307,70 @@ public:
     : x_position(x_position), y_position(y_position), x_acceleration(x_acceleration), y_acceleration(y_acceleration) {}
 };
 
-
+// Class representing a character in the game, used for both NPCs and Players
 class Character {
 protected:
     Texture2D characterTexture; // The texture drawn when the character is rendered
     CharacterPosition characterPosition; // The current position of the character
+    CharacterPosition defaultPosition; // The default position of the character, used for resetting
+    Rectangle characterRectangle; // The rectangle used for collision detection
 
+    // Checks if the character is in contact with the floor or any tiles in the level
     bool floorContact() {
+        const auto level = levels.at(int(currentLevel));
+        if (characterPosition.y_position + characterRectangle.height >= windowSize.y) {
+            return true;
+        }
+        if (characterPosition.y_position <= 0) {
+            return true;
+        }
+        if (characterPosition.x_position + characterRectangle.width >= windowSize.x) {
+            return true;
+        }
+        if (characterPosition.x_position <= 0) {
+            return true;
+        }
+        for (int i = 0; i < level.levelTiles.tileRectangles.size(); i++) {
+            if (CheckCollisionRecs(characterRectangle, level.levelTiles.tileRectangles.at(i))) {
+                return true;
+            }
+        }
         return false;
     }
-public:
+    
     // Default move function
-    void move(int leftRight = 0, int upDown = 0) {
+    void move(CharacterPosition tempMove) {
+        characterPosition.move(tempMove);
+        characterRectangle.x = characterPosition.x_position;
+        characterRectangle.y = characterPosition.y_position;
+    }
+
+    // Manual move function
+    void move(int leftRight, int upDown) {
         characterPosition.move(leftRight, upDown);
+        characterRectangle.x = characterPosition.x_position;
+        characterRectangle.y = characterPosition.y_position;
+    }
+
+public:
+    // Resets the character to its default position and clears acceleration
+    void reset() {
+        characterPosition = defaultPosition;
+        characterPosition.clearAcceleration();
+        characterRectangle.x = characterPosition.x_position;
+        characterRectangle.y = characterPosition.y_position;
     }
 
     // Render the Character
     void render() {
-        DrawTexture(characterTexture, characterPosition.x_position + (windowSize.x / TILE_GRID_SIZE_X) / 2, characterPosition.y_position + (windowSize.y / TILE_GRID_SIZE_Y) / 2, WHITE);
+        DrawTexture(characterTexture, characterRectangle.x, characterRectangle.y, WHITE);
+#if developerMode
+        DrawRectangleLines(characterRectangle.x, characterRectangle.y, characterRectangle.width, characterRectangle.height, RED);
+#endif
     }
 };
 
-
+// Class representing a non-player character (NPC) in the game
 class NPC : public Character {
 private:
     bool hostile; // Wether or not the player should die when they come in contact
@@ -307,18 +379,23 @@ public:
     // Default constructor
     NPC(const char* characterTexturePath, int startX, int startY, bool hostile = false) : hostile(hostile) {
         characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
-        characterPosition.x_position = startX;
-        characterPosition.y_position = startY;
+        defaultPosition.x_position = startX;
+        defaultPosition.y_position = startY;
+        characterPosition = defaultPosition;
+        characterRectangle.width = windowSize.x / TILE_GRID_SIZE_X;
+        characterRectangle.height = windowSize.y / TILE_GRID_SIZE_Y;
+        characterRectangle.x = characterPosition.x_position;
+        characterRectangle.y = characterPosition.y_position;
     }
 };
 
-
+// Class representing a player character in the game. Currently only supports one player, but can be expanded to support more players in the future.
 class Player : public Character {
 private:
     bool moved;
     CharacterPosition tempMove;
     float moveTimer;
-    const float moveDelay = 0.01f;
+    const float moveDelay = 0.05f;
 
     void jump() {
         if (floorContact()) {
@@ -334,33 +411,50 @@ public:
 
         moveTimer = 0.0f;
 
-        tempMove.clearPosition();
-        moved = false;
+        tempMove.clearAcceleration();
 
+        if (floorContact()) {
+            characterPosition.y_acceleration = 0;
+        } else {
+            characterPosition.y_acceleration += GRAVITY;
+        }
         if (IsKeyDown(KEY_D)) {
-            tempMove.x_position += playerSpeed;
-            moved = true;
-        } 
+            tempMove.x_acceleration += playerSpeed;
+        } else if (characterPosition.x_acceleration > 0) {
+            tempMove.x_acceleration -= playerSpeed;
+        }
         if (IsKeyDown(KEY_A)) {
-            tempMove.x_position += -1 * playerSpeed;
-            moved = true;
+            tempMove.x_acceleration -=  playerSpeed;
+        } else if (characterPosition.x_acceleration < 0) {
+            tempMove.x_acceleration += playerSpeed;
         }
-        if (moved) {
-            move(tempMove.x_position, tempMove.y_position);
+#if developerMode
+        if (IsKeyDown(KEY_KP_2)) {
+            tempMove.y_acceleration += playerSpeed;
+        } 
+        if (IsKeyDown(KEY_KP_8)) {
+            tempMove.y_acceleration -= GRAVITY + playerSpeed;
         }
+#endif
         if (IsKeyDown(KEY_SPACE)) {
             jump();
         }
+        move(tempMove);
+        std::cout << floorContact() << "\n";
     }
 
     // Default constructer
     Player(const char* characterTexturePath, int startX, int startY) {
         characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
-        characterPosition.x_position = startX;
-        characterPosition.y_position = startY;
+        defaultPosition.x_position = startX;
+        defaultPosition.y_position = startY;
+        characterPosition = defaultPosition;
+        characterRectangle.width = windowSize.x / TILE_GRID_SIZE_X;
+        characterRectangle.height = windowSize.y / TILE_GRID_SIZE_Y;
+        characterRectangle.x = characterPosition.x_position;
+        characterRectangle.y = characterPosition.y_position;
     }
 };
 
-extern std::vector<Level> levels;
 extern std::vector<NPC> NPCs;
 extern std::vector<Player> players;

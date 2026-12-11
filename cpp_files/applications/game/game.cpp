@@ -10,8 +10,8 @@
 std::vector<Level> levels;
 std::vector<NPC> NPCs;
 std::vector<Player> players;
+uint8_t currentLevel;
 
-static uint8_t currentLevel(0);
 static bool firstLaunch = true;
 
 // Main input handling function for the game application
@@ -51,6 +51,9 @@ static void render() {
 // Resets the game state variables
 static void resetGame() {
     currentLevel = 0;
+    if (!players.empty()) {
+        players.at(0).reset();
+    }
 }
 
 // Initialize variables, textures and others for the first launch (and relaunches)
@@ -67,7 +70,11 @@ void runGameApplication() {
     // If this is the first launch of the game, load the game textures and reset
     if (firstLaunch) {launchFunc(); return;}
 
-    if (input()) {return;} // If input returns true, exit the game application
+    if (input()) { // If input returns true, exit the game application
+        unloadGameTextures();
+        firstLaunch = true;
+        return;
+    }
     render();
 
     if (openApplication == 0) {
