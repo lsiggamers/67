@@ -10,12 +10,12 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-#define playerAcceleration 1 // Define the player acceleration in pixels per 0.1 second squared
+#define playerAcceleration 1 // Define the player acceleration in pixels per 0.5 seconds squared
+#define GRAVITY 10 // Define the gravity constant for the game, in pixels per 0.5 seconds squared
+#define FRICTION 1 // Define the friction constant for the game, in greek my
 
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
-
-#define GRAVITY 10 // Define the gravity constant for the game, in pixels per 0.1 second squared
 
 extern uint8_t currentLevel;
 
@@ -277,26 +277,17 @@ public:
 
     int x_acceleration; // acceleration in x
     int y_acceleration; // acceleration in y
-
-    // Default move function, if you want to set the value use setX() and/or setY()
-    void move(CharacterPosition& tempMove) {
-        x_acceleration += tempMove.x_acceleration;
-        y_acceleration += tempMove.y_acceleration;
-        std::cout << "x_acceleration: " << x_acceleration << ", y_acceleration: " << y_acceleration << "\n";
-        x_position += x_acceleration;
-        y_position += y_acceleration;
-    }
-
-    // Manual move function, if you want to set the value use setX() and/or setY()
-    void move(int leftRight, int upDown) {
-        x_position += leftRight;
-        y_position += upDown;
-    }
-
+ 
     // Clears the acceleration values
     void clearAcceleration() {
         x_acceleration = 0;
         y_acceleration = 0;
+    }
+
+    // Clears the velocity values
+    void clearVelocity() {
+        x_velocity = 0;
+        y_velocity = 0;
     }
 
     // Clears the position values
@@ -305,13 +296,20 @@ public:
         y_position = 0;
     }
 
+    // Clears all values: acceleration, velocity, and position
+    void clearAll() {
+        clearAcceleration();
+        clearVelocity();
+        clearPosition();
+    }
+
     // Default constructor
-    CharacterPosition(int x_position = 0, int y_position = 0, int x_acceleration = 0, int y_acceleration = 0)
-    : x_position(x_position), y_position(y_position), x_acceleration(x_acceleration), y_acceleration(y_acceleration) {}
+    CharacterPosition(int x_position = 0, int y_position = 0, int x_velocity = 0, int y_velocity = 0, int x_acceleration = 0, int y_acceleration = 0)
+    : x_position(x_position), y_position(y_position), x_velocity(x_velocity), y_velocity(y_velocity), x_acceleration(x_acceleration), y_acceleration(y_acceleration) {}
 };
 
 // Enumeration for the four possible directions a character can move and have collisions in in the game
-enum direction {
+enum Direction {
     UP,
     DOWN,
     LEFT,
@@ -359,20 +357,20 @@ protected:
         characterRectangle.y = characterPosition.y_position;
         // Bottom
         bottomRectangle.x = characterPosition.x_position + 1;
-        bottomRectangle.y = characterPosition.y_position + characterRectangle.height - bottomRectangle.height;
+        bottomRectangle.y = characterPosition.y_position + characterRectangle.height + 1 - bottomRectangle.height;
         // Top
         topRectangle.x = characterPosition.x_position + 1;
-        topRectangle.y = characterPosition.y_position - topRectangle.height + topRectangle.height;
+        topRectangle.y = characterPosition.y_position - topRectangle.height - 1 + topRectangle.height;
         // Left
-        leftRectangle.x = characterPosition.x_position - leftRectangle.width + leftRectangle.width;
+        leftRectangle.x = characterPosition.x_position - leftRectangle.width - 1 + leftRectangle.width;
         leftRectangle.y = characterPosition.y_position + 1;
         // Right
-        rightRectangle.x = characterPosition.x_position + characterRectangle.width - rightRectangle.width;
+        rightRectangle.x = characterPosition.x_position + characterRectangle.width + 1 - rightRectangle.width;
         rightRectangle.y = characterPosition.y_position + 1;
     }
 
-    // Checks if the character is in contact with the floor or any tiles in the level. Pass the direction you want to check for contact in as a parameter.
-    bool contact(direction dir) {
+    // Checks if the character is in contact with the floor or any tiles in the level. Pass the Direction you want to check for contact in as a parameter.
+    bool contact(Direction dir) {
         const auto level = levels.at(int(currentLevel));
         switch (dir) {
             case UP:
@@ -406,20 +404,104 @@ protected:
         }
         return false;
     }
-    
+
     // Default move function
-    void move(CharacterPosition &tempMove) {
+    void move(CharacterPosition& tempMove) {
+        // Acceleration
+        characterPosition.x_acceleration += tempMove.x_acceleration;
+        characterPosition.y_acceleration += tempMove.y_acceleration;
 
-        characterPosition.move(tempMove);
+        // Velocity
+        characterPosition.x_velocity += characterPosition.x_acceleration;
+        characterPosition.y_velocity += characterPosition.y_acceleration;
+
+        // Position x
+        const int xDirection = characterPosition.x_velocity > 0 ? 1 : -1;
+        for (int remaining = characterPosition.x_velocity; remaining != 0; remaining -= xDirection) {
+            const int nextX = characterPosition.x_position + xDirection;
+            const Rectangle nextRectangle{
+                float(nextX),
+                float(characterPosition.y_position),
+                characterRectangle.width,
+                characterRectangle.height
+            };
+
+            bool foundCollision = false;
+            for (const Rectangle& tileRect : levels.at(int(currentLevel)).levelTiles.tileRectangles) {
+                if (CheckCollisionRecs(nextRectangle, tileRect)) {
+                    if (xDirection > 0) {
+                        characterPosition.x_position = int(tileRect.x - characterRectangle.width);
+                    } else {
+                        characterPosition.x_position = int(tileRect.x + tileRect.width);
+                    }
+                    characterPosition.x_velocity = 0;
+                    characterPosition.x_acceleration = 0;
+                    foundCollision = true;
+                    break;
+                }
+            }
+            if (foundCollision) {
+                break;
+            }
+            characterPosition.x_position = nextX;
+        }
+
+        // Position y
+        const int yDirection = characterPosition.y_velocity > 0 ? 1 : -1;
+        for (int remaining = characterPosition.y_velocity; remaining != 0; remaining -= yDirection) {
+            const int nextY = characterPosition.y_position + yDirection;
+            const Rectangle nextRectangle{
+                float(characterPosition.x_position),
+                float(nextY),
+                characterRectangle.width,
+                characterRectangle.height
+            };
+
+            bool foundCollision = false;
+            for (const Rectangle& tileRect : levels.at(int(currentLevel)).levelTiles.tileRectangles) {
+                if (CheckCollisionRecs(nextRectangle, tileRect)) {
+                    if (yDirection > 0) {
+                        characterPosition.y_position = int(tileRect.y - characterRectangle.height);
+                    } else {
+                        characterPosition.y_position = int(tileRect.y + tileRect.height);
+                    }
+                    characterPosition.y_velocity = 0;
+                    characterPosition.y_acceleration = 0;
+                    foundCollision = true;
+                    break;
+                }
+            }
+            if (foundCollision) {
+                break;
+            }
+            characterPosition.y_position = nextY;
+        }
+#if developerMode
+        // Debugging output for character position, velocity, and acceleration
+        std::cout << "x_acceleration: " << characterPosition.x_acceleration << ", y_acceleration: " << characterPosition.y_acceleration << "\n";
+        std::cout << "x_velocity: " << characterPosition.x_velocity << ", y_velocity: " << characterPosition.y_velocity << "\n";
+        std::cout << "x_position: " << characterPosition.x_position << ", y_position: " << characterPosition.y_position << "\n";
+#endif
+        if (characterPosition.x_position < 0) {
+            characterPosition.x_position = 0;
+            characterPosition.x_velocity = 0;
+            characterPosition.x_acceleration = 0;
+        } else if (characterPosition.x_position > windowSize.x - characterRectangle.width) {
+            characterPosition.x_position = windowSize.x - characterRectangle.width;
+            characterPosition.x_velocity = 0;
+            characterPosition.x_acceleration = 0;
+        }
+        if (characterPosition.y_position < 0) {
+            characterPosition.y_position = 0;
+            characterPosition.y_velocity = 0;
+            characterPosition.y_acceleration = 0;
+        } else if (characterPosition.y_position > windowSize.y - characterRectangle.height) {
+            characterPosition.y_position = windowSize.y - characterRectangle.height;
+            characterPosition.y_velocity = 0;
+            characterPosition.y_acceleration = 0;
+        }
         recalculateCollisionRectangles();
     }
-
-    // Manual move function
-    void move(int leftRight, int upDown) {
-        characterPosition.move(leftRight, upDown);
-        recalculateCollisionRectangles();
-    }
-
 public:
     // Resets the character to its default position and clears acceleration
     void reset() {
@@ -447,6 +529,10 @@ private:
     bool hostile; // Wether or not the player should die when they come in contact
     // Store the program for how the npc should move
 public:
+// Move program
+    void move() {
+
+    }
     // Default constructor
     NPC(const char* characterTexturePath, int startX, int startY, bool hostile = false) : hostile(hostile) {
         characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
@@ -460,41 +546,31 @@ public:
 // Class representing a player character in the game. Currently only supports one player, but can be expanded to support more players in the future.
 class Player : public Character {
 private:
-    bool moved;
-    CharacterPosition tempMove;
-    float moveTimer;
-    const float moveDelay = 0.05f;
-
-    void jump() {
-        if (contact(DOWN)) {
-            characterPosition.y_acceleration = -1 * GRAVITY;
-        }
-    }
+    CharacterPosition tempMove; // Temporary variable used for movement calculations
+    float moveTimer; // Timer used to limit the frequency of movement updates
+    const float moveDelay = 0.05f; // Delay between movement updates in seconds
 public:
     // Input handling for the player
     void inputMove() {
         moveTimer += GetFrameTime();
-
+        //std::cout << "MoveTimer: " << moveTimer << "\n";
         if (moveTimer < moveDelay) {return;}
 
         moveTimer = 0.0f;
 
-        tempMove.clearAcceleration();
+        tempMove.clearAll();
 
-        if (contact(DOWN)) {
-            characterPosition.y_acceleration = 0;
-        } else {
-            characterPosition.y_acceleration += GRAVITY;
-        }
+        characterPosition.y_acceleration += GRAVITY;
+
         if (IsKeyDown(KEY_D)) {
             tempMove.x_acceleration += playerAcceleration;
         } else if (characterPosition.x_acceleration > 0) {
-            tempMove.x_acceleration -= playerAcceleration;
+            tempMove.x_acceleration -= characterPosition.x_acceleration;
         }
         if (IsKeyDown(KEY_A)) {
             tempMove.x_acceleration -=  playerAcceleration;
         } else if (characterPosition.x_acceleration < 0) {
-            tempMove.x_acceleration += playerAcceleration;
+            tempMove.x_acceleration += characterPosition.x_acceleration;
         }
 #if developerMode
         if (IsKeyDown(KEY_KP_2)) {
@@ -504,9 +580,6 @@ public:
             tempMove.y_acceleration -= GRAVITY + playerAcceleration;
         }
 #endif
-        if (IsKeyDown(KEY_SPACE)) {
-            jump();
-        }
         move(tempMove);
         std::cout << "Top: " << contact(UP) << " Bottom: " << contact(DOWN) << " Left: " << contact(LEFT) << " Right: " << contact(RIGHT) << "\n\n";
     }
