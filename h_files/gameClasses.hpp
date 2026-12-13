@@ -10,12 +10,12 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-#define playerSpeed 1 // Define the player acceleration in pixels per frame squared
+#define playerSpeed 1 // Define the player acceleration in pixels per 0.1 second squared
 
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
 
-#define GRAVITY 10 // Define the gravity constant for the game, in pixels per second squared
+#define GRAVITY 10 // Define the gravity constant for the game, in pixels per 0.1 second squared
 
 extern uint8_t currentLevel;
 
@@ -406,6 +406,7 @@ protected:
     
     // Default move function
     void move(CharacterPosition tempMove) {
+
         characterPosition.move(tempMove);
         recalculateCollisionRectangles();
     }
