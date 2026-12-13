@@ -21,13 +21,10 @@ static int vectorCycle, mouseX, mouseY, vectorPosition;
 static uint8_t cols, rows;
 
 static void menuInput() {
-    if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_C) && !IsKeyDown(KEY_LEFT_SHIFT)) {
-        if (!closeProcedure) {
+    if (!closeProcedure) {
+        if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_C)) {
             closeProcedure = true;
         }
-    } else if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_C) && IsKeyDown(KEY_LEFT_SHIFT)) {
-        globalShutoff = true;
-        restart = true;
     }
 
     if (closeProcedure) {

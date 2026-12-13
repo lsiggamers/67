@@ -18,6 +18,7 @@
 
 int main() {
     openApplication = 0;
+    globalShutoff = false;
     importApplauncherSettings();
     InitWindow(windowSize.x, windowSize.y, "AppLauncher");
 #if FPSLIMITED
@@ -56,7 +57,4 @@ int main() {
     batteryMeassureThread.join();
 
     CloseWindow();
-    if (restart) {
-        system("./setup_and_run3.sh");
-    }
 }
