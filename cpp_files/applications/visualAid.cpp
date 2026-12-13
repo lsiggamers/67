@@ -93,9 +93,10 @@ static void input() {
         }
     }
     if (IsKeyPressed(KEY_LEFT)) {
-        selectedBackground--;
-        if (selectedBackground < 0) {
+        if ((selectedBackground - 1 > backgroundTextures.size()) || (selectedBackground - 1 < 0)) {
             selectedBackground = 0;
+        } else {
+            selectedBackground--;
         }
     } else if (IsKeyPressed(KEY_RIGHT)) {
         selectedBackground++;
