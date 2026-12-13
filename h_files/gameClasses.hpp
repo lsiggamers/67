@@ -10,7 +10,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-#define playerSpeed 1 // Define the player acceleration in pixels per 0.1 second squared
+#define playerAcceleration 1 // Define the player acceleration in pixels per 0.1 second squared
 
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
@@ -484,21 +484,21 @@ public:
             characterPosition.y_acceleration += GRAVITY;
         }
         if (IsKeyDown(KEY_D)) {
-            tempMove.x_acceleration += playerSpeed;
+            tempMove.x_acceleration += playerAcceleration;
         } else if (characterPosition.x_acceleration > 0) {
-            tempMove.x_acceleration -= playerSpeed;
+            tempMove.x_acceleration -= playerAcceleration;
         }
         if (IsKeyDown(KEY_A)) {
-            tempMove.x_acceleration -=  playerSpeed;
+            tempMove.x_acceleration -=  playerAcceleration;
         } else if (characterPosition.x_acceleration < 0) {
-            tempMove.x_acceleration += playerSpeed;
+            tempMove.x_acceleration += playerAcceleration;
         }
 #if developerMode
         if (IsKeyDown(KEY_KP_2)) {
-            tempMove.y_acceleration += playerSpeed;
+            tempMove.y_acceleration += playerAcceleration;
         } 
         if (IsKeyDown(KEY_KP_8)) {
-            tempMove.y_acceleration -= GRAVITY + playerSpeed;
+            tempMove.y_acceleration -= GRAVITY + playerAcceleration;
         }
 #endif
         if (IsKeyDown(KEY_SPACE)) {
