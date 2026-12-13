@@ -307,33 +307,99 @@ public:
     : x_position(x_position), y_position(y_position), x_acceleration(x_acceleration), y_acceleration(y_acceleration) {}
 };
 
+// Enumeration for the four possible directions a character can move and have collisions in in the game
+enum direction {
+    UP,
+    DOWN,
+    LEFT,
+    RIGHT
+};
+
 // Class representing a character in the game, used for both NPCs and Players
 class Character {
 protected:
     Texture2D characterTexture; // The texture drawn when the character is rendered
     CharacterPosition characterPosition; // The current position of the character
     CharacterPosition defaultPosition; // The default position of the character, used for resetting
-    Rectangle characterRectangle; // The rectangle used for collision detection
 
-    // Checks if the character is in contact with the floor or any tiles in the level
-    bool floorContact() {
+    Rectangle characterRectangle; // The rectangle used for main collision detection
+    Rectangle bottomRectangle; // The rectangle used for bottom collision detection
+    Rectangle topRectangle; // The rectangle used for top collision detection
+    Rectangle leftRectangle; // The rectangle used for left collision detection
+    Rectangle rightRectangle; // The rectangle used for right collision detection
+
+    // Constructs the collision rectangles based on the character's current position. Including the position and size.
+    void constructCollisionRectangles() {
+        // Main
+        characterRectangle.width = windowSize.x / TILE_GRID_SIZE_X;
+        characterRectangle.height = windowSize.y / TILE_GRID_SIZE_Y;
+        // Bottom
+        bottomRectangle.width = windowSize.x / TILE_GRID_SIZE_X - 2;
+        bottomRectangle.height = 10;
+        // Top
+        topRectangle.width = windowSize.x / TILE_GRID_SIZE_X - 2;
+        topRectangle.height = 10;
+        // Left
+        leftRectangle.width = 10;
+        leftRectangle.height = windowSize.y / TILE_GRID_SIZE_Y - 2;
+        // Right
+        rightRectangle.width = 10;
+        rightRectangle.height = windowSize.y / TILE_GRID_SIZE_Y - 2;
+
+        recalculateCollisionRectangles();
+    }
+
+    // Recalculates all of the collision rectangles based on the character's current position
+    void recalculateCollisionRectangles() {
+        // Main
+        characterRectangle.x = characterPosition.x_position;
+        characterRectangle.y = characterPosition.y_position;
+        // Bottom
+        bottomRectangle.x = characterPosition.x_position + 1;
+        bottomRectangle.y = characterPosition.y_position + characterRectangle.height - bottomRectangle.height;
+        // Top
+        topRectangle.x = characterPosition.x_position + 1;
+        topRectangle.y = characterPosition.y_position - topRectangle.height + topRectangle.height;
+        // Left
+        leftRectangle.x = characterPosition.x_position - leftRectangle.width + leftRectangle.width;
+        leftRectangle.y = characterPosition.y_position + 1;
+        // Right
+        rightRectangle.x = characterPosition.x_position + characterRectangle.width - rightRectangle.width;
+        rightRectangle.y = characterPosition.y_position + 1;
+    }
+
+    // Checks if the character is in contact with the floor or any tiles in the level. Pass the direction you want to check for contact in as a parameter.
+    bool contact(direction dir) {
         const auto level = levels.at(int(currentLevel));
-        if (characterPosition.y_position + characterRectangle.height >= windowSize.y) {
-            return true;
-        }
-        if (characterPosition.y_position <= 0) {
-            return true;
-        }
-        if (characterPosition.x_position + characterRectangle.width >= windowSize.x) {
-            return true;
-        }
-        if (characterPosition.x_position <= 0) {
-            return true;
-        }
-        for (int i = 0; i < level.levelTiles.tileRectangles.size(); i++) {
-            if (CheckCollisionRecs(characterRectangle, level.levelTiles.tileRectangles.at(i))) {
-                return true;
-            }
+        switch (dir) {
+            case UP:
+                for (const auto& tileRect : level.levelTiles.tileRectangles) {
+                    if (CheckCollisionRecs(topRectangle, tileRect)) {
+                        return true;
+                    }
+                }
+                break;
+            case DOWN:
+                for (const auto& tileRect : level.levelTiles.tileRectangles) {
+                    if (CheckCollisionRecs(bottomRectangle, tileRect)) {
+                        return true;
+                    }
+                }
+                break;
+            case LEFT:
+                for (const auto& tileRect : level.levelTiles.tileRectangles) {
+                    if (CheckCollisionRecs(leftRectangle, tileRect)) {
+                        return true;
+                    }
+                }
+                break;
+            case RIGHT:
+                for (const auto& tileRect : level.levelTiles.tileRectangles) {
+                    if (CheckCollisionRecs(rightRectangle, tileRect)) {
+                        return true;
+                    }
+                }
+                break;
         }
         return false;
     }
@@ -341,15 +407,13 @@ protected:
     // Default move function
     void move(CharacterPosition tempMove) {
         characterPosition.move(tempMove);
-        characterRectangle.x = characterPosition.x_position;
-        characterRectangle.y = characterPosition.y_position;
+        recalculateCollisionRectangles();
     }
 
     // Manual move function
     void move(int leftRight, int upDown) {
         characterPosition.move(leftRight, upDown);
-        characterRectangle.x = characterPosition.x_position;
-        characterRectangle.y = characterPosition.y_position;
+        recalculateCollisionRectangles();
     }
 
 public:
@@ -357,8 +421,7 @@ public:
     void reset() {
         characterPosition = defaultPosition;
         characterPosition.clearAcceleration();
-        characterRectangle.x = characterPosition.x_position;
-        characterRectangle.y = characterPosition.y_position;
+        recalculateCollisionRectangles();
     }
 
     // Render the Character
@@ -366,6 +429,10 @@ public:
         DrawTexture(characterTexture, characterRectangle.x, characterRectangle.y, WHITE);
 #if developerMode
         DrawRectangleLines(characterRectangle.x, characterRectangle.y, characterRectangle.width, characterRectangle.height, RED);
+        DrawRectangleLines(bottomRectangle.x, bottomRectangle.y, bottomRectangle.width, bottomRectangle.height, RED);
+        DrawRectangleLines(topRectangle.x, topRectangle.y, topRectangle.width, topRectangle.height, RED);
+        DrawRectangleLines(leftRectangle.x, leftRectangle.y, leftRectangle.width, leftRectangle.height, RED);
+        DrawRectangleLines(rightRectangle.x, rightRectangle.y, rightRectangle.width, rightRectangle.height, RED);
 #endif
     }
 };
@@ -382,10 +449,7 @@ public:
         defaultPosition.x_position = startX;
         defaultPosition.y_position = startY;
         characterPosition = defaultPosition;
-        characterRectangle.width = windowSize.x / TILE_GRID_SIZE_X;
-        characterRectangle.height = windowSize.y / TILE_GRID_SIZE_Y;
-        characterRectangle.x = characterPosition.x_position;
-        characterRectangle.y = characterPosition.y_position;
+        constructCollisionRectangles();
     }
 };
 
@@ -398,7 +462,7 @@ private:
     const float moveDelay = 0.05f;
 
     void jump() {
-        if (floorContact()) {
+        if (contact(DOWN)) {
             characterPosition.y_acceleration = -1 * GRAVITY;
         }
     }
@@ -413,7 +477,7 @@ public:
 
         tempMove.clearAcceleration();
 
-        if (floorContact()) {
+        if (contact(DOWN)) {
             characterPosition.y_acceleration = 0;
         } else {
             characterPosition.y_acceleration += GRAVITY;
@@ -440,7 +504,7 @@ public:
             jump();
         }
         move(tempMove);
-        std::cout << floorContact() << "\n";
+        std::cout << "Top: " << contact(UP) << " Bottom: " << contact(DOWN) << " Left: " << contact(LEFT) << " Right: " << contact(RIGHT) << "\n";
     }
 
     // Default constructer
@@ -449,10 +513,7 @@ public:
         defaultPosition.x_position = startX;
         defaultPosition.y_position = startY;
         characterPosition = defaultPosition;
-        characterRectangle.width = windowSize.x / TILE_GRID_SIZE_X;
-        characterRectangle.height = windowSize.y / TILE_GRID_SIZE_Y;
-        characterRectangle.x = characterPosition.x_position;
-        characterRectangle.y = characterPosition.y_position;
+        constructCollisionRectangles();
     }
 };
 
