@@ -272,11 +272,14 @@ public:
     int x_position; // x-position
     int y_position; // y-position
 
+    int x_velocity; // velocity in x
+    int y_velocity; // velocity in y
+
     int x_acceleration; // acceleration in x
     int y_acceleration; // acceleration in y
 
     // Default move function, if you want to set the value use setX() and/or setY()
-    void move(CharacterPosition tempMove) {
+    void move(CharacterPosition& tempMove) {
         x_acceleration += tempMove.x_acceleration;
         y_acceleration += tempMove.y_acceleration;
         std::cout << "x_acceleration: " << x_acceleration << ", y_acceleration: " << y_acceleration << "\n";
@@ -405,7 +408,7 @@ protected:
     }
     
     // Default move function
-    void move(CharacterPosition tempMove) {
+    void move(CharacterPosition &tempMove) {
 
         characterPosition.move(tempMove);
         recalculateCollisionRectangles();
@@ -505,7 +508,7 @@ public:
             jump();
         }
         move(tempMove);
-        std::cout << "Top: " << contact(UP) << " Bottom: " << contact(DOWN) << " Left: " << contact(LEFT) << " Right: " << contact(RIGHT) << "\n";
+        std::cout << "Top: " << contact(UP) << " Bottom: " << contact(DOWN) << " Left: " << contact(LEFT) << " Right: " << contact(RIGHT) << "\n\n";
     }
 
     // Default constructer
