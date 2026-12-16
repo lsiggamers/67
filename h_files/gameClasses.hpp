@@ -408,12 +408,8 @@ protected:
     // Default move function
     void move(CharacterPosition& tempMove) {
         // Acceleration
-        characterPosition.x_acceleration += tempMove.x_acceleration;
-        characterPosition.y_acceleration += tempMove.y_acceleration;
-
-        // Velocity
-        characterPosition.x_velocity += characterPosition.x_acceleration;
-        characterPosition.y_velocity += characterPosition.y_acceleration;
+        characterPosition.x_velocity += tempMove.x_acceleration;
+        characterPosition.y_velocity += tempMove.y_acceleration;
 
         // Position x
         const int xDirection = characterPosition.x_velocity > 0 ? 1 : -1;
@@ -435,7 +431,6 @@ protected:
                         characterPosition.x_position = int(tileRect.x + tileRect.width);
                     }
                     characterPosition.x_velocity = 0;
-                    characterPosition.x_acceleration = 0;
                     foundCollision = true;
                     break;
                 }
@@ -466,7 +461,6 @@ protected:
                         characterPosition.y_position = int(tileRect.y + tileRect.height);
                     }
                     characterPosition.y_velocity = 0;
-                    characterPosition.y_acceleration = 0;
                     foundCollision = true;
                     break;
                 }
@@ -485,12 +479,10 @@ protected:
         if (characterPosition.x_position < 0) {
             characterPosition.x_position = 0;
             characterPosition.x_velocity = 0;
-            characterPosition.x_acceleration = 0;
         } else if (characterPosition.x_position > windowSize.x - characterRectangle.width) {
             characterPosition.x_position = windowSize.x - characterRectangle.width;
             characterPosition.x_velocity = 0;
-            characterPosition.x_acceleration = 0;
-        }
+        }/*
         if (characterPosition.y_position < 0) {
             characterPosition.y_position = 0;
             characterPosition.y_velocity = 0;
@@ -499,7 +491,7 @@ protected:
             characterPosition.y_position = windowSize.y - characterRectangle.height;
             characterPosition.y_velocity = 0;
             characterPosition.y_acceleration = 0;
-        }
+        }*/
         recalculateCollisionRectangles();
     }
 public:
@@ -570,13 +562,13 @@ public:
         if (IsKeyDown(KEY_A)) {
             tempMove.x_acceleration -=  playerAcceleration;
         } else if (characterPosition.x_acceleration < 0) {
-            tempMove.x_acceleration += characterPosition.x_acceleration;
+            tempMove.x_acceleration -= characterPosition.x_acceleration;
         }
 #if developerMode
-        if (IsKeyDown(KEY_KP_2)) {
+        if (IsKeyDown(KEY_W)) {
             tempMove.y_acceleration += playerAcceleration;
         } 
-        if (IsKeyDown(KEY_KP_8)) {
+        if (IsKeyDown(KEY_S)) {
             tempMove.y_acceleration -= GRAVITY + playerAcceleration;
         }
 #endif
