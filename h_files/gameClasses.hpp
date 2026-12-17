@@ -304,8 +304,8 @@ public:
     }
 
     // Default constructor
-    CharacterPosition(int x_position = 0, int y_position = 0, int x_velocity = 0, int y_velocity = 0, int x_acceleration = 0, int y_acceleration = 0)
-    : x_position(x_position), y_position(y_position), x_velocity(x_velocity), y_velocity(y_velocity), x_acceleration(x_acceleration), y_acceleration(y_acceleration) {}
+    CharacterPosition(int x_position = 0, int y_position = 0, int x_velocity = 0, int y_velocity = 0)
+    : x_position(x_position), y_position(y_position), x_velocity(x_velocity), y_velocity(y_velocity) {}
 };
 
 // Enumeration for the four possible directions a character can move and have collisions in in the game
@@ -471,8 +471,7 @@ protected:
             characterPosition.y_position = nextY;
         }
 #if developerMode
-        // Debugging output for character position, velocity, and acceleration
-        std::cout << "x_acceleration: " << characterPosition.x_acceleration << ", y_acceleration: " << characterPosition.y_acceleration << "\n";
+        // Debugging output for character position and velocity.
         std::cout << "x_velocity: " << characterPosition.x_velocity << ", y_velocity: " << characterPosition.y_velocity << "\n";
         std::cout << "x_position: " << characterPosition.x_position << ", y_position: " << characterPosition.y_position << "\n";
 #endif
@@ -482,16 +481,7 @@ protected:
         } else if (characterPosition.x_position > windowSize.x - characterRectangle.width) {
             characterPosition.x_position = windowSize.x - characterRectangle.width;
             characterPosition.x_velocity = 0;
-        }/*
-        if (characterPosition.y_position < 0) {
-            characterPosition.y_position = 0;
-            characterPosition.y_velocity = 0;
-            characterPosition.y_acceleration = 0;
-        } else if (characterPosition.y_position > windowSize.y - characterRectangle.height) {
-            characterPosition.y_position = windowSize.y - characterRectangle.height;
-            characterPosition.y_velocity = 0;
-            characterPosition.y_acceleration = 0;
-        }*/
+        }
         recalculateCollisionRectangles();
     }
 public:
@@ -552,28 +542,26 @@ public:
 
         tempMove.clearAll();
 
-        characterPosition.y_acceleration += GRAVITY;
+        tempMove.y_acceleration += GRAVITY;
 
         if (IsKeyDown(KEY_D)) {
             tempMove.x_acceleration += playerAcceleration;
-        } else if (characterPosition.x_acceleration > 0) {
-            tempMove.x_acceleration -= characterPosition.x_acceleration;
         }
         if (IsKeyDown(KEY_A)) {
             tempMove.x_acceleration -=  playerAcceleration;
-        } else if (characterPosition.x_acceleration < 0) {
-            tempMove.x_acceleration -= characterPosition.x_acceleration;
         }
 #if developerMode
-        if (IsKeyDown(KEY_W)) {
+        if (IsKeyDown(KEY_S)) {
             tempMove.y_acceleration += playerAcceleration;
         } 
-        if (IsKeyDown(KEY_S)) {
+        if (IsKeyDown(KEY_W)) {
             tempMove.y_acceleration -= GRAVITY + playerAcceleration;
         }
 #endif
         move(tempMove);
+#if developerMode
         std::cout << "Top: " << contact(UP) << " Bottom: " << contact(DOWN) << " Left: " << contact(LEFT) << " Right: " << contact(RIGHT) << "\n\n";
+#endif
     }
 
     // Default constructer
