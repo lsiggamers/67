@@ -1,5 +1,4 @@
 # mine
-settings_files/*.txtSettings
 settings_files/*.json
 include/*
 raylib.h

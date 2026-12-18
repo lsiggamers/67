@@ -20,6 +20,7 @@ int main() {
     openApplication = 0;
     globalShutoff = false;
     importApplauncherSettings();
+    if (globalShutoff) {return 1;}
     InitWindow(windowSize.x, windowSize.y, "AppLauncher");
 #if FPSLIMITED
     SetTargetFPS(FPSLIMIT);
