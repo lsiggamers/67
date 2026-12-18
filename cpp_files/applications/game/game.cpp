@@ -29,7 +29,7 @@ static bool input() {
 // Main rendering function for the game application
 static void render() {
     auto level = levels.at(int(currentLevel));
-    ClearBackground(primaryColor);
+    ClearBackground(secondaryColor);
     if (!levels.empty()) {
         level.render();  
     }
@@ -43,7 +43,7 @@ static void render() {
     }
 #if developerMode
     for (int i = 0; i < level.levelTiles.tileRectangles.size(); i++) {
-        DrawRectangleLines(level.levelTiles.tileRectangles.at(i).x, level.levelTiles.tileRectangles.at(i).y, level.levelTiles.tileRectangles.at(i).width, level.levelTiles.tileRectangles.at(i).height, WHITE);
+        gamedraw::DrawRectangleLines(level.levelTiles.tileRectangles.at(i).x, level.levelTiles.tileRectangles.at(i).y, level.levelTiles.tileRectangles.at(i).width, level.levelTiles.tileRectangles.at(i).height, WHITE);
     }
 #endif
 }

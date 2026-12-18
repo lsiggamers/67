@@ -19,6 +19,18 @@
 
 extern uint8_t currentLevel;
 
+namespace gamedraw {
+    // Converter for RAYLIB function to draw it in a square in the midle of the screen.
+    static void DrawTexture(Texture2D texture, int posX, int posY, Color tint) {
+        ::DrawTexture(texture, posX + (windowSize.x / 4), posY, tint);
+    }
+
+    // Converter for RAYLIB function to draw it in a square in the midle of the screen.
+    static void DrawRectangleLines(int posX, int posY, int width, int height, Color color) {
+        ::DrawRectangleLines(posX + (windowSize.x / 4), posY, width, height, color);
+    }
+}
+
 // Class representing a tile map, which contains the textures for the tiles used in a level
 class TileMap {
 private:
@@ -40,10 +52,10 @@ public:
     TileMap(const char* path) {
         std::string filePath = path ? path : "";
         if (filePath.size() >= 5 && filePath.compare(filePath.size() - 5, 5, "1.png") == 0) {
-            tileTextures[0] = loadTexture("assets/game/1debug.png", windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
+            tileTextures[0] = loadTexture("assets/game/1debug.png", windowSize.y / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
             for (int i = 1; i <= 9; i++) {
                 filePath[filePath.size() - 5] = static_cast<char>('0' + i);
-                tileTextures[i] = loadTexture(filePath.c_str(), windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
+                tileTextures[i] = loadTexture(filePath.c_str(), windowSize.y / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
             }
         } else {
             std::cout << "Error: Invalid file format. Expected a PNG file ending in \"1.png\" in creation of TileMap.\n";
@@ -158,7 +170,7 @@ public:
         for (int x = 0; x < TILE_GRID_SIZE_X; x++) {
             for (int y = 0; y < TILE_GRID_SIZE_Y; y++) {
                 if (tileData[x][y] != 10) { // Render blank tiles
-                    DrawTexture(tileMap.at(tileData[x][y]), x * (windowSize.x / TILE_GRID_SIZE_X), y * (windowSize.y / TILE_GRID_SIZE_Y), WHITE);
+                    gamedraw::DrawTexture(tileMap.at(tileData[x][y]), x * (windowSize.y / TILE_GRID_SIZE_X), y * (windowSize.y / TILE_GRID_SIZE_Y), WHITE);
                 }
             }
         }
@@ -190,9 +202,9 @@ public:
                 for (int y = 0; y < TILE_GRID_SIZE_Y; y++) {
                     if (tileData[x][y] == 10) {continue;} // Skip blank tiles
                     Rectangle tileRect;
-                    tileRect.x = x * (windowSize.x / TILE_GRID_SIZE_X);
+                    tileRect.x = x * (windowSize.y / TILE_GRID_SIZE_X);
                     tileRect.y = y * (windowSize.y / TILE_GRID_SIZE_Y);
-                    tileRect.width = windowSize.x / TILE_GRID_SIZE_X;
+                    tileRect.width = windowSize.y / TILE_GRID_SIZE_X;
                     tileRect.height = windowSize.y / TILE_GRID_SIZE_Y;
                     tileRectangles.push_back(tileRect);
                 }
@@ -227,9 +239,9 @@ public:
             for (int y = 0; y < TILE_GRID_SIZE_Y; y++) {
                 if (tileData[x][y] == 10) {continue;} // Skip blank tiles
                 Rectangle tileRect;
-                tileRect.x = x * (windowSize.x / TILE_GRID_SIZE_X);
+                tileRect.x = x * (windowSize.y / TILE_GRID_SIZE_X);
                 tileRect.y = y * (windowSize.y / TILE_GRID_SIZE_Y);
-                tileRect.width = windowSize.x / TILE_GRID_SIZE_X;
+                tileRect.width = windowSize.y / TILE_GRID_SIZE_X;
                 tileRect.height = windowSize.y / TILE_GRID_SIZE_Y;
                 tileRectangles.push_back(tileRect);
             }
@@ -247,7 +259,7 @@ public:
     
     // Method to render the level
     void render() {
-        DrawTexture(levelBackgroundTexture, 0, 0, WHITE);
+        gamedraw::DrawTexture(levelBackgroundTexture, 0, 0, WHITE);
         levelTiles.render();
     }
 
@@ -256,7 +268,7 @@ public:
     pass the path for the .json with the data for tile placement for the level. */
     Level(const char* backgroundTexturePath, const char* tileMapPath, const char* levelTilesPath)
     : levelBackgroundTexture(
-        loadTexture(backgroundTexturePath, windowSize.x, windowSize.y)
+        loadTexture(backgroundTexturePath, windowSize.y, windowSize.y)
     ),
       levelTiles(
         TileMap(tileMapPath),
@@ -332,13 +344,13 @@ protected:
     // Constructs the collision rectangles based on the character's current position. Including the position and size.
     void constructCollisionRectangles() {
         // Main
-        characterRectangle.width = windowSize.x / TILE_GRID_SIZE_X;
+        characterRectangle.width = windowSize.y / TILE_GRID_SIZE_X;
         characterRectangle.height = windowSize.y / TILE_GRID_SIZE_Y;
         // Bottom
-        bottomRectangle.width = windowSize.x / TILE_GRID_SIZE_X - 2;
+        bottomRectangle.width = windowSize.y / TILE_GRID_SIZE_X - 2;
         bottomRectangle.height = 10;
         // Top
-        topRectangle.width = windowSize.x / TILE_GRID_SIZE_X - 2;
+        topRectangle.width = windowSize.y / TILE_GRID_SIZE_X - 2;
         topRectangle.height = 10;
         // Left
         leftRectangle.width = 10;
@@ -478,8 +490,8 @@ protected:
         if (characterPosition.x_position < 0) {
             characterPosition.x_position = 0;
             characterPosition.x_velocity = 0;
-        } else if (characterPosition.x_position > windowSize.x - characterRectangle.width) {
-            characterPosition.x_position = windowSize.x - characterRectangle.width;
+        } else if (characterPosition.x_position > windowSize.y - characterRectangle.width) {
+            characterPosition.x_position = windowSize.y - characterRectangle.width;
             characterPosition.x_velocity = 0;
         }
         recalculateCollisionRectangles();
@@ -494,13 +506,13 @@ public:
 
     // Render the Character
     void render() {
-        DrawTexture(characterTexture, characterRectangle.x, characterRectangle.y, WHITE);
+        gamedraw::DrawTexture(characterTexture, characterRectangle.x, characterRectangle.y, WHITE);
 #if developerMode
-        DrawRectangleLines(characterRectangle.x, characterRectangle.y, characterRectangle.width, characterRectangle.height, RED);
-        DrawRectangleLines(bottomRectangle.x, bottomRectangle.y, bottomRectangle.width, bottomRectangle.height, RED);
-        DrawRectangleLines(topRectangle.x, topRectangle.y, topRectangle.width, topRectangle.height, RED);
-        DrawRectangleLines(leftRectangle.x, leftRectangle.y, leftRectangle.width, leftRectangle.height, RED);
-        DrawRectangleLines(rightRectangle.x, rightRectangle.y, rightRectangle.width, rightRectangle.height, RED);
+        gamedraw::DrawRectangleLines(characterRectangle.x, characterRectangle.y, characterRectangle.width, characterRectangle.height, RED);
+        gamedraw::DrawRectangleLines(bottomRectangle.x, bottomRectangle.y, bottomRectangle.width, bottomRectangle.height, RED);
+        gamedraw::DrawRectangleLines(topRectangle.x, topRectangle.y, topRectangle.width, topRectangle.height, RED);
+        gamedraw::DrawRectangleLines(leftRectangle.x, leftRectangle.y, leftRectangle.width, leftRectangle.height, RED);
+        gamedraw::DrawRectangleLines(rightRectangle.x, rightRectangle.y, rightRectangle.width, rightRectangle.height, RED);
 #endif
     }
 };
@@ -517,7 +529,7 @@ public:
     }
     // Default constructor
     NPC(const char* characterTexturePath, int startX, int startY, bool hostile = false) : hostile(hostile) {
-        characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
+        characterTexture = loadTexture(characterTexturePath, windowSize.y / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
         defaultPosition.x_position = startX;
         defaultPosition.y_position = startY;
         characterPosition = defaultPosition;
@@ -566,7 +578,7 @@ public:
 
     // Default constructer
     Player(const char* characterTexturePath, int startX, int startY) {
-        characterTexture = loadTexture(characterTexturePath, windowSize.x / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
+        characterTexture = loadTexture(characterTexturePath, windowSize.y / TILE_GRID_SIZE_X, windowSize.y / TILE_GRID_SIZE_Y);
         defaultPosition.x_position = startX;
         defaultPosition.y_position = startY;
         characterPosition = defaultPosition;
