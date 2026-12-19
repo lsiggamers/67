@@ -10,9 +10,9 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-#define playerAcceleration 1 // Define the player acceleration in pixels per 0.5 seconds squared
-#define GRAVITY 10 // Define the gravity constant for the game, in pixels per 0.5 seconds squared
-#define FRICTION 1 // Define the friction constant for the game, in greek my
+#define playerAcceleration 10 // Define the player acceleration in pixels per 0.5 seconds squared
+#define GRAVITY 100 // Define the gravity constant for the game, in pixels per 0.5 seconds squared
+#define FRICTION 10 // Define the friction constant for the game, in greek my
 
 #define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
@@ -487,6 +487,7 @@ protected:
         std::cout << "x_velocity: " << characterPosition.x_velocity << ", y_velocity: " << characterPosition.y_velocity << "\n";
         std::cout << "x_position: " << characterPosition.x_position << ", y_position: " << characterPosition.y_position << "\n";
 #endif
+        // Wall detection
         if (characterPosition.x_position < 0) {
             characterPosition.x_position = 0;
             characterPosition.x_velocity = 0;
@@ -556,11 +557,23 @@ public:
 
         tempMove.y_acceleration += GRAVITY;
 
-        if (IsKeyDown(KEY_D)) {
-            tempMove.x_acceleration += playerAcceleration;
-        }
-        if (IsKeyDown(KEY_A)) {
-            tempMove.x_acceleration -=  playerAcceleration;
+        if (contact(DOWN)) {
+            if (IsKeyDown(KEY_D)) {
+                tempMove.x_acceleration += playerAcceleration;
+            }
+            if (IsKeyDown(KEY_A)) {
+                tempMove.x_acceleration -=  playerAcceleration;
+            }
+            if (IsKeyDown(KEY_SPACE)) {
+                tempMove.y_acceleration -= 500;
+            }
+        } else {
+            if (IsKeyDown(KEY_D)) {
+                tempMove.x_acceleration += playerAcceleration / 10;
+            }
+            if (IsKeyDown(KEY_A)) {
+                tempMove.x_acceleration -=  playerAcceleration / 10;
+            }
         }
 #if developerMode
         if (IsKeyDown(KEY_S)) {
