@@ -3,12 +3,12 @@
 #include "globalSettings.hpp"
 #include "globalFunc.hpp"
 #include "dropDown.hpp"
+#include "butten.hpp"
 
 #include <string>
 #include <vector>
 #include <iostream>
 #include <cstdint>
-
 
 static int test;
 
@@ -44,11 +44,17 @@ class sideMenuItem {
 
 static std::vector<sideMenuItem> sideMenu;
 
+// Applys all changes to relavant .json files.
+static void applySettings() {
+    std::cout << "Apply function called\n";
+}
 
 static DropdownMenu<int> displayMenuOptions(&test);
-
+static Butten applyButten(windowSize.x / 60, windowSize.y - (windowSize.y / 60) - 15 - 5 * 2, 15, "Apply", applySettings, 0.5f, 10, 5, secondaryColor);
 
 static void input() {
+    mouseX = GetMouseX();
+        mouseY = GetMouseY();
     switch (openWindow) {
         case 1:
         //Input here
@@ -56,13 +62,13 @@ static void input() {
         break;
     }
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        mouseX = GetMouseX();
-        mouseY = GetMouseY();
         for (sideMenuItem i : sideMenu) {
             if (mouseX > i.menuPosition.x && mouseX < i.menuPosition.x + MeasureText(i.menuName.c_str(), windowSize.y / 50) && mouseY > i.menuPosition.y && mouseY < i.menuPosition.y + windowSize.y / 50) {
                 i.open();
+                break;
             }
         }
+        applyButten.registerInput();
     }
     if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_C)) {
         openApplication = 0;
@@ -77,6 +83,7 @@ static void createDisplayMenuOptions() {
 
 
 static void createSideMenu() {
+    applyButten.changePosition(windowSize.x / 60, windowSize.y - (windowSize.y / 60) - 15 - 2 * 5);
     sideMenu.clear();
     sideMenu.push_back(sideMenuItem(0, "Display"));
     sideMenu.push_back(sideMenuItem(1, "Other"));
@@ -84,6 +91,7 @@ static void createSideMenu() {
     for (int i = 0; i < sideMenu.size(); i++) {
         sideMenu.at(i).setPosition(windowSize.x / 60, i * (windowSize.y / 50) + i * 5 + windowSize.y / 19);
     }
+
 }
 
 
@@ -92,6 +100,7 @@ static void renderSideMenu() {
     for (int i = 0; i < sideMenu.size(); i++) {
         DrawText(TextFormat("%s", sideMenu.at(i).menuName.c_str()), windowSize.x / 60, i * (windowSize.y / 50) + i * 5 + windowSize.y / 19, windowSize.y / 50, BLACK);
     }
+    applyButten.draw();
     DrawLine(windowSize.x / 5, windowSize.y, windowSize.x / 5, 0, BLACK);
 }
 
