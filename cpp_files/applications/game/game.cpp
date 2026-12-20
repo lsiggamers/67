@@ -21,7 +21,7 @@ static bool input() {
         return true;
     }
     if (!players.empty()) {
-        players.at(0).inputMove();
+        players.at(0).input();
     }
     return false;
 }
@@ -39,6 +39,7 @@ static void render() {
         }
     }
     if (!players.empty()) {
+        players.at(0).move();
         players.at(0).render();
     }
 #if developerMode

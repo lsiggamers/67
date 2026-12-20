@@ -8,14 +8,16 @@
 #include <iostream>
 #include <string>
 #include <fstream>
+#include <cmath>
 #include <nlohmann/json.hpp>
 
-#define playerAcceleration 10 // Define the player acceleration in pixels per 0.5 seconds squared
-#define GRAVITY 100 // Define the gravity constant for the game, in pixels per 0.5 seconds squared
-#define FRICTION 10 // Define the friction constant for the game, in greek my
+#define playerAcceleration 10 // Define the player acceleration in pixels per second squared.
+#define GRAVITY 50 // Define the gravity constant for the game, in pixels per second squared.
+#define FRICTION 2 // Define the friction constant for the game.
+#define AIRRESISTANCE 0.05f // Define the air resistance konstant for the game.
 
-#define TILE_GRID_SIZE_X 10 // Define the size of a tile grid in a level
-#define TILE_GRID_SIZE_Y 10 // Define the size of a tile grid in a level
+#define TILE_GRID_SIZE_X 20 // Define the size of a tile grid in a level
+#define TILE_GRID_SIZE_Y 20 // Define the size of a tile grid in a level
 
 extern uint8_t currentLevel;
 
@@ -181,7 +183,7 @@ public:
         std::string filePath = file ? file : "";
         if (filePath.size() >= 5 && filePath.compare(filePath.size() - 5, 5, ".json") == 0) {
             // Load tile data from the specified file
-            // Implement tile data loading logic here so that a true is set to "1" in tileData and false is set to "10" in tileData for each tile based on the file content
+            // Implement tile data loading logic here so that a true is set to "4" in tileData and false is set to "10" in tileData for each tile based on the file content
             std::ifstream fileStream(file);
             nlohmann::json jsonData = nlohmann::json::parse(fileStream, nullptr, false);
 
@@ -284,8 +286,8 @@ public:
     int x_position; // x-position
     int y_position; // y-position
 
-    int x_velocity; // velocity in x
-    int y_velocity; // velocity in y
+    float x_velocity; // velocity in x
+    float y_velocity; // velocity in y
 
     int x_acceleration; // acceleration in x
     int y_acceleration; // acceleration in y
@@ -298,8 +300,8 @@ public:
 
     // Clears the velocity values
     void clearVelocity() {
-        x_velocity = 0;
-        y_velocity = 0;
+        x_velocity = 0.0f;
+        y_velocity = 0.0f;
     }
 
     // Clears the position values
@@ -316,7 +318,7 @@ public:
     }
 
     // Default constructor
-    CharacterPosition(int x_position = 0, int y_position = 0, int x_velocity = 0, int y_velocity = 0)
+    CharacterPosition(int x_position = 0, int y_position = 0, float x_velocity = 0, float y_velocity = 0)
     : x_position(x_position), y_position(y_position), x_velocity(x_velocity), y_velocity(y_velocity) {}
 };
 
@@ -330,16 +332,22 @@ enum Direction {
 
 // Class representing a character in the game, used for both NPCs and Players
 class Character {
-protected:
-    Texture2D characterTexture; // The texture drawn when the character is rendered
-    CharacterPosition characterPosition; // The current position of the character
-    CharacterPosition defaultPosition; // The default position of the character, used for resetting
+private:
+    float xMovementRemainder = 0.0f;
+    float yMovementRemainder = 0.0f;
 
-    Rectangle characterRectangle; // The rectangle used for main collision detection
-    Rectangle bottomRectangle; // The rectangle used for bottom collision detection
-    Rectangle topRectangle; // The rectangle used for top collision detection
-    Rectangle leftRectangle; // The rectangle used for left collision detection
-    Rectangle rightRectangle; // The rectangle used for right collision detection
+protected:
+    Texture2D characterTexture; // Texture drawn when the character is rendered
+    CharacterPosition characterPosition; // Current position of the character
+    CharacterPosition defaultPosition; // Default position of the character, used for resetting
+
+    Rectangle characterRectangle; // Rectangle used for main collision detection
+    Rectangle bottomRectangle; // Rectangle used for bottom collision detection
+    Rectangle topRectangle; // Rectangle used for top collision detection
+    Rectangle leftRectangle; // Rectangle used for left collision detection
+    Rectangle rightRectangle; // Rectangle used for right collision detection
+
+    float formFactor = 0.1f; // Formfacter for the character, used in calculation of air resistance.
 
     // Constructs the collision rectangles based on the character's current position. Including the position and size.
     void constructCollisionRectangles() {
@@ -417,15 +425,59 @@ protected:
         return false;
     }
 
-    // Default move function
-    void move(CharacterPosition& tempMove) {
+    // Apply a change of acceleration
+    void accChange(CharacterPosition& tempMove, float deltaTime) {
+        const bool onGround = contact(DOWN);
+
         // Acceleration
         characterPosition.x_velocity += tempMove.x_acceleration;
         characterPosition.y_velocity += tempMove.y_acceleration;
 
+        // Gravity
+        if (onGround) {
+            if (characterPosition.y_velocity > 0) {
+                characterPosition.y_velocity = 0;
+            }
+        } else {
+            characterPosition.y_velocity += GRAVITY;
+        }
+
+        // Friction (x-axis only)
+        if (onGround) {
+            int direction = characterPosition.x_velocity > 0 ? FRICTION : -FRICTION;
+            characterPosition.x_velocity -= direction;
+        }
+
+        // Air resistance
+        const float xDrag = formFactor * AIRRESISTANCE * characterPosition.x_velocity * std::abs(characterPosition.x_velocity) * deltaTime;
+        if (std::abs(xDrag) >= std::abs(characterPosition.x_velocity)) {
+            characterPosition.x_velocity = 0;
+        } else {
+            characterPosition.x_velocity -= xDrag;
+        }
+        if (!onGround) {
+            const float yDrag = formFactor * AIRRESISTANCE * characterPosition.y_velocity * std::abs(characterPosition.y_velocity) * deltaTime;
+            if (std::abs(yDrag) >= std::abs(characterPosition.y_velocity)) {
+                characterPosition.y_velocity = 0;
+            } else {
+                characterPosition.y_velocity -= yDrag;
+            }
+        }
+    }
+
+    // Default move function
+    void move() {
+        const float deltaTime = GetFrameTime();
+
         // Position x
-        const int xDirection = characterPosition.x_velocity > 0 ? 1 : -1;
-        for (int remaining = characterPosition.x_velocity; remaining != 0; remaining -= xDirection) {
+        if (characterPosition.x_velocity == 0) {
+            xMovementRemainder = 0.0f;
+        }
+        const float xDistance = characterPosition.x_velocity * deltaTime + xMovementRemainder;
+        int xMovement = static_cast<int>(xDistance);
+        xMovementRemainder = xDistance - xMovement;
+        const int xDirection = xMovement > 0 ? 1 : -1;
+        for (int remaining = xMovement; remaining != 0; remaining -= xDirection) {
             const int nextX = characterPosition.x_position + xDirection;
             const Rectangle nextRectangle{
                 float(nextX),
@@ -443,6 +495,7 @@ protected:
                         characterPosition.x_position = int(tileRect.x + tileRect.width);
                     }
                     characterPosition.x_velocity = 0;
+                    xMovementRemainder = 0.0f;
                     foundCollision = true;
                     break;
                 }
@@ -454,8 +507,14 @@ protected:
         }
 
         // Position y
-        const int yDirection = characterPosition.y_velocity > 0 ? 1 : -1;
-        for (int remaining = characterPosition.y_velocity; remaining != 0; remaining -= yDirection) {
+        if (characterPosition.y_velocity == 0) {
+            yMovementRemainder = 0.0f;
+        }
+        const float yDistance = characterPosition.y_velocity * deltaTime + yMovementRemainder;
+        int yMovement = static_cast<int>(yDistance);
+        yMovementRemainder = yDistance - yMovement;
+        const int yDirection = yMovement > 0 ? 1 : -1;
+        for (int remaining = yMovement; remaining != 0; remaining -= yDirection) {
             const int nextY = characterPosition.y_position + yDirection;
             const Rectangle nextRectangle{
                 float(characterPosition.x_position),
@@ -473,6 +532,7 @@ protected:
                         characterPosition.y_position = int(tileRect.y + tileRect.height);
                     }
                     characterPosition.y_velocity = 0;
+                    yMovementRemainder = 0.0f;
                     foundCollision = true;
                     break;
                 }
@@ -491,9 +551,11 @@ protected:
         if (characterPosition.x_position < 0) {
             characterPosition.x_position = 0;
             characterPosition.x_velocity = 0;
+            xMovementRemainder = 0.0f;
         } else if (characterPosition.x_position > windowSize.y - characterRectangle.width) {
             characterPosition.x_position = windowSize.y - characterRectangle.width;
             characterPosition.x_velocity = 0;
+            xMovementRemainder = 0.0f;
         }
         recalculateCollisionRectangles();
     }
@@ -502,6 +564,8 @@ public:
     void reset() {
         characterPosition = defaultPosition;
         characterPosition.clearAcceleration();
+        xMovementRemainder = 0.0f;
+        yMovementRemainder = 0.0f;
         recalculateCollisionRectangles();
     }
 
@@ -542,22 +606,21 @@ public:
 class Player : public Character {
 private:
     CharacterPosition tempMove; // Temporary variable used for movement calculations
-    float moveTimer; // Timer used to limit the frequency of movement updates
-    const float moveDelay = 0.05f; // Delay between movement updates in seconds
+    float inputTimer = 0.0f; // Timer used to limit the frequency of input updates
+    const float inputDelay = 0.05f; // Delay between input updates in seconds
 public:
     // Input handling for the player
-    void inputMove() {
-        moveTimer += GetFrameTime();
+    void input() {
+        inputTimer += GetFrameTime();
         //std::cout << "MoveTimer: " << moveTimer << "\n";
-        if (moveTimer < moveDelay) {return;}
+        if (inputTimer < inputDelay) {return;}
 
-        moveTimer = 0.0f;
+        const float deltaTime = inputTimer;
+        inputTimer = 0.0f;
 
         tempMove.clearAll();
 
-        tempMove.y_acceleration += GRAVITY;
-
-        if (contact(DOWN)) {
+        if (contact(DOWN)) { // On-ground movement
             if (IsKeyDown(KEY_D)) {
                 tempMove.x_acceleration += playerAcceleration;
             }
@@ -567,7 +630,7 @@ public:
             if (IsKeyDown(KEY_SPACE)) {
                 tempMove.y_acceleration -= 500;
             }
-        } else {
+        } else { // In-air movement
             if (IsKeyDown(KEY_D)) {
                 tempMove.x_acceleration += playerAcceleration / 10;
             }
@@ -582,11 +645,14 @@ public:
         if (IsKeyDown(KEY_W)) {
             tempMove.y_acceleration -= GRAVITY + playerAcceleration;
         }
-#endif
-        move(tempMove);
-#if developerMode
+
         std::cout << "Top: " << contact(UP) << " Bottom: " << contact(DOWN) << " Left: " << contact(LEFT) << " Right: " << contact(RIGHT) << "\n\n";
 #endif
+        accChange(tempMove, deltaTime);
+    }
+
+    void move() {
+        Character::move();
     }
 
     // Default constructer
