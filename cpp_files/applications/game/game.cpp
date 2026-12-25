@@ -44,7 +44,7 @@ static void render() {
     }
 #if developerMode
     for (int i = 0; i < level.levelTiles.tileRectangles.size(); i++) {
-        gamedraw::DrawRectangleLines(level.levelTiles.tileRectangles.at(i).x, level.levelTiles.tileRectangles.at(i).y, level.levelTiles.tileRectangles.at(i).width, level.levelTiles.tileRectangles.at(i).height, WHITE);
+        gamedraw::DrawRectangleLines(level.levelTiles.tileRectangles.at(i), WHITE);
     }
 #endif
 }

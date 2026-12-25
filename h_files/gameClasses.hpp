@@ -19,8 +19,14 @@
 #define TILE_GRID_SIZE_X 20 // Define the size of a tile grid in a level
 #define TILE_GRID_SIZE_Y 20 // Define the size of a tile grid in a level
 
+// Coinrelated Definitions
+
+#define COINSIZE 16 // Define the height and width of a coin
+#define COINSHEETLENGHT  14// Define the lenght of a coinSheet
+
 extern uint8_t currentLevel;
 
+// Namespace for drawing functions that adjust positions based on the window size
 namespace gamedraw {
     // Converter for RAYLIB function to draw it in a square in the midle of the screen.
     static void DrawTexture(Texture2D texture, int posX, int posY, Color tint) {
@@ -31,7 +37,98 @@ namespace gamedraw {
     static void DrawRectangleLines(int posX, int posY, int width, int height, Color color) {
         ::DrawRectangleLines(posX + (windowSize.x / 4), posY, width, height, color);
     }
+
+    // Converter for RAYLIB function to draw a rectangles lines in a square in the midle of the screen. Now passing a rectangle, not it's parameters.
+    static void DrawRectangleLines(Rectangle rec, Color color) {
+        ::DrawRectangleLines(rec.x + (windowSize.x / 4), rec.y, rec.width, rec.height, color);
+    }
 }
+
+// The positions and accelerations of a character in the game, used for both NPCs and Players
+class ObjectPosition {
+public:
+    int x_position; // x-position
+    int y_position; // y-position
+
+    float x_velocity; // velocity in x
+    float y_velocity; // velocity in y
+
+    int x_acceleration; // acceleration in x
+    int y_acceleration; // acceleration in y
+ 
+    // Clears the acceleration values
+    void clearAcceleration() {
+        x_acceleration = 0;
+        y_acceleration = 0;
+    }
+
+    // Clears the velocity values
+    void clearVelocity() {
+        x_velocity = 0.0f;
+        y_velocity = 0.0f;
+    }
+
+    // Clears the position values
+    void clearPosition() {
+        x_position = 0;
+        y_position = 0;
+    }
+
+    // Clears all values: acceleration, velocity, and position
+    void clearAll() {
+        clearAcceleration();
+        clearVelocity();
+        clearPosition();
+    }
+
+    // Default constructor
+    ObjectPosition(int x_position = 0, int y_position = 0, float x_velocity = 0, float y_velocity = 0)
+    : x_position(x_position), y_position(y_position), x_velocity(x_velocity), y_velocity(y_velocity) {}
+};
+
+// Class representing a coin in the game
+class Coin {
+public:
+    ObjectPosition coinPosition; // Current position of the coin
+    Rectangle coinRectangle; // Rectangle used for collision detection
+
+    // Default constructor
+    Coin() {
+        
+    }
+};
+
+// Class representing a map of coins in a level
+class LevelCoins {
+private:
+    Texture2D coinTextures[COINSHEETLENGHT]; // Texture drawn when the coin is rendered
+    std::vector<Coin> coins; // Vector of coins in the level
+    uint8_t activeTexture; // Current texture being loaded from coinTextures[]
+public:
+    // Method to render all coins in the coinMap
+    void render() {
+        for (Coin coin : coins) {
+            gamedraw::DrawTexture(coinTextures[activeTexture], coin.coinPosition.x_position, coin.coinPosition.y_position, WHITE);
+#if developerMode
+            gamedraw::DrawRectangleLines(coin.coinRectangle, RED);
+#endif
+        }
+    }
+
+    // Default constructor.
+    LevelCoins() {
+        Image coinSheet = LoadImage("assets/game/coinSheet.png");
+        for (int i = 0; i < COINSHEETLENGHT; i++) {
+            Rectangle position = {
+                i * 16.0f,
+                0.0f,
+                16.0f,
+                16.0f
+        };
+            coinTextures[i] = LoadTextureFromImage(ImageFromImage(coinSheet, position));
+        }
+    }
+};
 
 // Class representing a tile map, which contains the textures for the tiles used in a level
 class TileMap {
@@ -256,6 +353,7 @@ public:
 class Level {
 private:
     Texture2D levelBackgroundTexture; // Background texture for the level (No effect on gameplay)
+    LevelCoins levelCoins; // Instance of LevelCoins to manage coins in the level
 public:
     LevelTiles levelTiles; // Instance of LevelTiles to manage tile data
     
@@ -263,6 +361,7 @@ public:
     void render() {
         gamedraw::DrawTexture(levelBackgroundTexture, 0, 0, WHITE);
         levelTiles.render();
+        levelCoins.render();
     }
 
     /*Default constructor to initialize a level. Pass the path for the background texture for the level (No effect on gameplay),
@@ -280,48 +379,6 @@ public:
 
 extern std::vector<Level> levels;
 
-// The positions and accelerations of a character in the game, used for both NPCs and Players
-class CharacterPosition {
-public:
-    int x_position; // x-position
-    int y_position; // y-position
-
-    float x_velocity; // velocity in x
-    float y_velocity; // velocity in y
-
-    int x_acceleration; // acceleration in x
-    int y_acceleration; // acceleration in y
- 
-    // Clears the acceleration values
-    void clearAcceleration() {
-        x_acceleration = 0;
-        y_acceleration = 0;
-    }
-
-    // Clears the velocity values
-    void clearVelocity() {
-        x_velocity = 0.0f;
-        y_velocity = 0.0f;
-    }
-
-    // Clears the position values
-    void clearPosition() {
-        x_position = 0;
-        y_position = 0;
-    }
-
-    // Clears all values: acceleration, velocity, and position
-    void clearAll() {
-        clearAcceleration();
-        clearVelocity();
-        clearPosition();
-    }
-
-    // Default constructor
-    CharacterPosition(int x_position = 0, int y_position = 0, float x_velocity = 0, float y_velocity = 0)
-    : x_position(x_position), y_position(y_position), x_velocity(x_velocity), y_velocity(y_velocity) {}
-};
-
 // Enumeration for the four possible directions a character can move and have collisions in in the game
 enum Direction {
     UP,
@@ -338,8 +395,8 @@ private:
 
 protected:
     Texture2D characterTexture; // Texture drawn when the character is rendered
-    CharacterPosition characterPosition; // Current position of the character
-    CharacterPosition defaultPosition; // Default position of the character, used for resetting
+    ObjectPosition characterPosition; // Current position of the character
+    ObjectPosition defaultPosition; // Default position of the character, used for resetting
 
     Rectangle characterRectangle; // Rectangle used for main collision detection
     Rectangle bottomRectangle; // Rectangle used for bottom collision detection
@@ -426,7 +483,7 @@ protected:
     }
 
     // Apply a change of acceleration
-    void accChange(CharacterPosition& tempMove, float deltaTime) {
+    void accChange(ObjectPosition& tempMove, float deltaTime) {
         const bool onGround = contact(DOWN);
 
         // Acceleration
@@ -445,7 +502,11 @@ protected:
         // Friction (x-axis only)
         if (onGround) {
             int direction = characterPosition.x_velocity > 0 ? FRICTION : -FRICTION;
-            characterPosition.x_velocity -= direction;
+            if (std::abs(direction) >= std::abs(characterPosition.x_velocity)) {
+                characterPosition.x_velocity = 0;
+            } else {
+                characterPosition.x_velocity -= direction;
+            }
         }
 
         // Air resistance
@@ -573,11 +634,11 @@ public:
     void render() {
         gamedraw::DrawTexture(characterTexture, characterRectangle.x, characterRectangle.y, WHITE);
 #if developerMode
-        gamedraw::DrawRectangleLines(characterRectangle.x, characterRectangle.y, characterRectangle.width, characterRectangle.height, RED);
-        gamedraw::DrawRectangleLines(bottomRectangle.x, bottomRectangle.y, bottomRectangle.width, bottomRectangle.height, RED);
-        gamedraw::DrawRectangleLines(topRectangle.x, topRectangle.y, topRectangle.width, topRectangle.height, RED);
-        gamedraw::DrawRectangleLines(leftRectangle.x, leftRectangle.y, leftRectangle.width, leftRectangle.height, RED);
-        gamedraw::DrawRectangleLines(rightRectangle.x, rightRectangle.y, rightRectangle.width, rightRectangle.height, RED);
+        gamedraw::DrawRectangleLines(characterRectangle, RED);
+        gamedraw::DrawRectangleLines(bottomRectangle, RED);
+        gamedraw::DrawRectangleLines(topRectangle, RED);
+        gamedraw::DrawRectangleLines(leftRectangle, RED);
+        gamedraw::DrawRectangleLines(rightRectangle, RED);
 #endif
     }
 };
@@ -605,7 +666,7 @@ public:
 // Class representing a player character in the game. Currently only supports one player, but can be expanded to support more players in the future.
 class Player : public Character {
 private:
-    CharacterPosition tempMove; // Temporary variable used for movement calculations
+    ObjectPosition tempMove; // Temporary variable used for movement calculations
     float inputTimer = 0.0f; // Timer used to limit the frequency of input updates
     const float inputDelay = 0.05f; // Delay between input updates in seconds
 public:
