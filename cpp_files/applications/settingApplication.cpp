@@ -10,60 +10,75 @@
 #include <iostream>
 #include <cstdint>
 
-static int test;
+static uint8_t openWindow; // Currently open window in teh sidemenu
+static bool firstLaunch = true; // 
+static Vector2 mouse; // Mouse Position
 
-static uint8_t openWindow;
-static int sideMenuItemWidth, mouseX, mouseY;
-static bool firstLaunch = true;
-
-
+// An Itemin the sidemenu
 class sideMenuItem {
-    private:
-    public:
+public:
+#define padding 500
     std::string menuName;
     uint8_t menuNum;
-    ScreenPosition menuPosition;
+    Rectangle rec;
+    int fontSize;
 
+    // Changet he currently open window the this menuitem
     void open() {
         openWindow = menuNum;
     }
 
-    void setPosition(int x, int y) {
-        menuPosition.x = x;
-        menuPosition.y = y;
+    // Render the menuitem
+    void render() {
+        if (CheckCollisionPointRec(GetMousePosition(), rec)) {
+            DrawRectangleRounded(rec, 0.4f, 10, GRAY);
+        }
+        DrawText(menuName.c_str(), rec.x + windowSize.y / padding * 2, rec.y + windowSize.y / padding, fontSize, secondaryColor);
     }
 
-    sideMenuItem() {};
+    // Set the position of the menuItem
+    void setPosition(int x, int y) {
+        rec.x = x;
+        rec.y = y;
+    }
 
-    sideMenuItem(int num, std::string name) {
-        menuNum = num;
-        menuName = name;
+    // Default constructer
+    sideMenuItem(int num, std::string name, int posX = -1, int posY = -1) 
+    : menuNum(num), menuName(name) {
+        if (posX != -1) {
+            rec.x = posX;
+        } else {
+            rec.x = windowSize.x / 60;
+        }
+        if (posY != -1) {
+            rec.y = posY;
+        }
+        rec.width = 200;
+        rec.height = windowSize.y / 30;
+        fontSize = windowSize.y / 30 - (windowSize.y / padding * 2);
     }
 };
 
-
-static std::vector<sideMenuItem> sideMenu;
+static std::vector<sideMenuItem> sideMenu; // Vector of the menus listed in the sideMenu
 
 // Applys all changes to relavant .json files.
 static void applySettings() {
     std::cout << "Apply function called\n";
 }
 
-static DropdownMenu<int> displayMenuOptions(&test);
 static Butten applyButten(windowSize.x / 60, windowSize.y - (windowSize.y / 60) - 15 - 5 * 2, 15, "Apply", applySettings, 0.5f, 10, 5, secondaryColor);
 
 static void input() {
-    mouseX = GetMouseX();
-        mouseY = GetMouseY();
-    switch (openWindow) {
-        case 1:
-        //Input here
-        default:
-        break;
-    }
+    mouse = GetMousePosition();
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        switch (openWindow) {
+            case 1:
+            //Input here
+            break;
+        }
+    
         for (sideMenuItem i : sideMenu) {
-            if (mouseX > i.menuPosition.x && mouseX < i.menuPosition.x + MeasureText(i.menuName.c_str(), windowSize.y / 50) && mouseY > i.menuPosition.y && mouseY < i.menuPosition.y + windowSize.y / 50) {
+            if (CheckCollisionPointRec(mouse, i.rec)) {
                 i.open();
                 break;
             }
@@ -75,13 +90,12 @@ static void input() {
     }
 }
 
-
+// Creates the displaymenus options
 static void createDisplayMenuOptions() {
-    displayMenuOptions.appendOption(DropdownMenuItem<int>("Option 1", 1));
-    displayMenuOptions.appendOption(DropdownMenuItem<int>("Option 2", 2));
+   
 }
 
-
+// creates the sidemenu vector
 static void createSideMenu() {
     applyButten.changePosition(windowSize.x / 60, windowSize.y - (windowSize.y / 60) - 15 - 2 * 5);
     sideMenu.clear();
@@ -89,35 +103,33 @@ static void createSideMenu() {
     sideMenu.push_back(sideMenuItem(1, "Other"));
 
     for (int i = 0; i < sideMenu.size(); i++) {
-        sideMenu.at(i).setPosition(windowSize.x / 60, i * (windowSize.y / 50) + i * 5 + windowSize.y / 19);
+        sideMenu.at(i).setPosition(windowSize.x / 60, i * (windowSize.y / 30) + i * 5 + windowSize.x / 60);
     }
 
 }
 
-
+// Draws the sidemenu
 static void renderSideMenu() {
-    DrawText("Sidemenu:", windowSize.x / 100, windowSize.x / 100, windowSize.y / 30, BLACK);
-    for (int i = 0; i < sideMenu.size(); i++) {
-        DrawText(TextFormat("%s", sideMenu.at(i).menuName.c_str()), windowSize.x / 60, i * (windowSize.y / 50) + i * 5 + windowSize.y / 19, windowSize.y / 50, BLACK);
+    for (sideMenuItem& menuItem : sideMenu) {
+        menuItem.render();
     }
     applyButten.draw();
-    DrawLine(windowSize.x / 5, windowSize.y, windowSize.x / 5, 0, BLACK);
+    DrawLine(windowSize.x / 5, 0, windowSize.x / 5, windowSize.y, secondaryColor);
 }
 
 
 static void renderMainMenu() {
-    DrawCenteredText("Welcome to the Settings app", windowSize.x / 2, windowSize.y / 2, 40, BLACK);
+    DrawCenteredText("Welcome to the Settings app", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
 }
 
 
 static void renderDisplayMenu() {
-    DrawCenteredText("Welcome to the displaysettings menu", windowSize.x / 2, windowSize.y / 2, 40, BLACK);
-    displayMenuOptions.draw(windowSize.x / 2, windowSize.y / 2, windowSize.y / 50, false, BLACK);
+    DrawCenteredText("Welcome to the displaysettings menu", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
 }
 
 
 static void renderOtherMenu() {
-    DrawCenteredText("Welcome to the othersettings menu", windowSize.x / 2, windowSize.y / 2, 40, BLACK);
+    DrawCenteredText("Welcome to the othersettings menu", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
 }
 
 
@@ -128,7 +140,7 @@ void runSettingsApplication() {
         firstLaunch = false;
     }
     input();
-    ClearBackground(WHITE);
+    ClearBackground(primaryColor);
     switch (openWindow) {
         case 0: renderDisplayMenu(); break;
         case 1: renderOtherMenu(); break;
