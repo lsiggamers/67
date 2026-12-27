@@ -751,7 +751,6 @@ public:
     // Input handling for the player
     void input() {
         inputTimer += GetFrameTime();
-        //std::cout << "MoveTimer: " << moveTimer << "\n";
         if (inputTimer < inputDelay) {return;}
 
         const float deltaTime = inputTimer;
@@ -784,8 +783,6 @@ public:
         if (IsKeyDown(KEY_W)) {
             tempMove.y_acceleration -= GRAVITY + playerAcceleration;
         }
-
-        std::cout << "Top: " << contact(UP) << " Bottom: " << contact(DOWN) << " Left: " << contact(LEFT) << " Right: " << contact(RIGHT) << "\n\n";
 #endif
         accChange(tempMove, deltaTime);
     }
