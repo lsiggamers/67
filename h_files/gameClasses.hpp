@@ -22,7 +22,7 @@
 // Coinrelated Definitions
 
 #define COINSIZE 16 // Define the height and width of a coin
-#define COINSHEETLENGHT  14// Define the lenght of a coinSheet
+#define COINSHEETLENGHT  14 // Define the lenght of a coinSheet
 
 extern uint8_t currentLevel;
 
@@ -89,12 +89,15 @@ public:
 // Class representing a coin in the game
 class Coin {
 public:
-    ObjectPosition coinPosition; // Current position of the coin
     Rectangle coinRectangle; // Rectangle used for collision detection
+    bool collected = false;
 
     // Default constructor
-    Coin() {
-        
+    Coin(int posX, int posY) {
+        coinRectangle.x = posX;
+        coinRectangle.y = posY;
+        coinRectangle.width = windowSize.y / TILE_GRID_SIZE_X;
+        coinRectangle.height = windowSize.y / TILE_GRID_SIZE_Y;
     }
 };
 
@@ -104,19 +107,52 @@ private:
     Texture2D coinTextures[COINSHEETLENGHT]; // Texture drawn when the coin is rendered
     std::vector<Coin> coins; // Vector of coins in the level
     uint8_t activeTexture; // Current texture being loaded from coinTextures[]
+    const float requiredFlipTime = 0.1f; // Time required for the coin to rotate once
+    float flipTime = 0.0f; // Time since last coin rotation (Partly, not full)
 public:
+    // Returns the total amount of coins in the level
+    std::size_t totalCoins() {
+        return coins.size();
+    }
+
     // Method to render all coins in the coinMap
     void render() {
-        for (Coin coin : coins) {
-            gamedraw::DrawTexture(coinTextures[activeTexture], coin.coinPosition.x_position, coin.coinPosition.y_position, WHITE);
+        flipTime += GetFrameTime();
+
+        if (flipTime >= requiredFlipTime) {
+            activeTexture++;
+            if (COINSHEETLENGHT <= activeTexture) {
+                activeTexture = 0;
+            }
+            flipTime = 0.0f;
+        }
+
+        for (Coin &coin : coins) {
+            if (!coin.collected) {
+                gamedraw::DrawTexture(coinTextures[activeTexture], coin.coinRectangle.x, coin.coinRectangle.y, WHITE);
 #if developerMode
-            gamedraw::DrawRectangleLines(coin.coinRectangle, RED);
+                gamedraw::DrawRectangleLines(coin.coinRectangle, BLUE);
 #endif
+            }
         }
     }
 
+    // Checks if the player is in contact with a coin, if so removing it and returning a count of how many collected in the frame.
+    int collectCheck(Rectangle playerRec) {
+        int collected = 0;
+        for (Coin &coin : coins) {
+            if (!coin.collected) {
+                if (CheckCollisionRecs(playerRec, coin.coinRectangle)) {
+                    coin.collected = true;
+                    collected++;
+                }
+            }
+        }
+        return collected;
+    }
+
     // Default constructor.
-    LevelCoins() {
+    LevelCoins(const char* levelJSON) {
         Image coinSheet = LoadImage("assets/game/coinSheet.png");
         for (int i = 0; i < COINSHEETLENGHT; i++) {
             Rectangle position = {
@@ -124,8 +160,34 @@ public:
                 0.0f,
                 16.0f,
                 16.0f
-        };
-            coinTextures[i] = LoadTextureFromImage(ImageFromImage(coinSheet, position));
+            };
+            Image coinImage = ImageFromImage(coinSheet, position);
+            ImageResize(
+                &coinImage,
+                windowSize.y / TILE_GRID_SIZE_X,
+                windowSize.y / TILE_GRID_SIZE_Y
+            );
+            coinTextures[i] = LoadTextureFromImage(coinImage);
+            UnloadImage(coinImage);
+        }
+        std::string filePath = levelJSON ? levelJSON : "";
+        if (filePath.size() >= 5 && filePath.compare(filePath.size() - 5, 5, ".json") == 0) {
+            std::ifstream fileStream(levelJSON);
+            nlohmann::json jsonData = nlohmann::json::parse(fileStream, nullptr, false);
+
+            for (int x = 0; x < TILE_GRID_SIZE_X; x++) {
+                for (int y = 0; y < TILE_GRID_SIZE_Y; y++) {
+                    if (jsonData["coinData"][x][y] == 1) {
+                        coins.push_back(Coin(x * (windowSize.y / TILE_GRID_SIZE_X), y * (windowSize.y / TILE_GRID_SIZE_Y)));
+                    }
+                }
+            }
+
+            fileStream.close(); // Close the file stream after reading
+            jsonData.clear(); // Clear the JSON data to free up memory
+        } else {
+            std::cout << "Error: Invalid file format. Expected a JSON file in creation of LevelTiles.\n";
+            globalShutoff = true; // Set globalShutoff to true to indicate an error
         }
     }
 };
@@ -276,17 +338,17 @@ public:
     }
 
     // Constructor to load textures and initialize tileData from a file
-    LevelTiles(TileMap tileMap, const char* file) : tileMap(tileMap) {
-        std::string filePath = file ? file : "";
+    LevelTiles(TileMap tileMap, const char* levelJSON) : tileMap(tileMap) {
+        std::string filePath = levelJSON ? levelJSON : "";
         if (filePath.size() >= 5 && filePath.compare(filePath.size() - 5, 5, ".json") == 0) {
             // Load tile data from the specified file
             // Implement tile data loading logic here so that a true is set to "4" in tileData and false is set to "10" in tileData for each tile based on the file content
-            std::ifstream fileStream(file);
+            std::ifstream fileStream(levelJSON);
             nlohmann::json jsonData = nlohmann::json::parse(fileStream, nullptr, false);
 
             for (int x = 0; x < TILE_GRID_SIZE_X; x++) {
                 for (int y = 0; y < TILE_GRID_SIZE_Y; y++) {
-                    if (jsonData["tileData"][x][y] == true) {
+                    if (jsonData["tileData"][x][y] == 1) {
                         tileData[x][y] = 4; // Set to the fifth tile texture
                     } else {
                         tileData[x][y] = 10; // Set to blank tile
@@ -314,14 +376,14 @@ public:
         }
         tileDataRecalculate();
 #if developerMode
-        std::cout << "\n\nLeveldata accosiated with: " << file << " (rotated)\n";
+        std::cout << "\nLeveldata accosiated with: " << levelJSON << " (rotated)\n";
         for (int x = 0; x < TILE_GRID_SIZE_X; x++) {
             std::cout << "\n";
             for (int y = 0; y < TILE_GRID_SIZE_Y; y++) {
                 std::cout << " \"" << int(tileData[x][y]) << "\" ";
             }
         }
-        std::cout << std::endl;
+        std::cout << "\n" << std::endl;
 #endif
     }
 
@@ -353,27 +415,39 @@ public:
 class Level {
 private:
     Texture2D levelBackgroundTexture; // Background texture for the level (No effect on gameplay)
-    LevelCoins levelCoins; // Instance of LevelCoins to manage coins in the level
 public:
     LevelTiles levelTiles; // Instance of LevelTiles to manage tile data
-    
+    LevelCoins levelCoins; // Instance of LevelCoins to manage coins in the level
+
+    // Returns the total amount of coins in the level
+    std::size_t totalCoins() {
+        return levelCoins.totalCoins();
+    }
+
     // Method to render the level
     void render() {
         gamedraw::DrawTexture(levelBackgroundTexture, 0, 0, WHITE);
         levelTiles.render();
         levelCoins.render();
+#if developerMode
+    for (int i = 0; i < levelTiles.tileRectangles.size(); i++) {
+        gamedraw::DrawRectangleLines(levelTiles.tileRectangles.at(i), WHITE);
+    }
+#endif
     }
 
     /*Default constructor to initialize a level. Pass the path for the background texture for the level (No effect on gameplay),
     pass the path for the first tile in the folder where the 9 tiles are stored,
     pass the path for the .json with the data for tile placement for the level. */
-    Level(const char* backgroundTexturePath, const char* tileMapPath, const char* levelTilesPath)
+    Level(const char* backgroundTexturePath, const char* tileMap, const char* mapJSON)
     : levelBackgroundTexture(
         loadTexture(backgroundTexturePath, windowSize.y, windowSize.y)
     ),
       levelTiles(
-        TileMap(tileMapPath),
-        levelTilesPath
+        TileMap(tileMap),
+        mapJSON
+    ),
+      levelCoins(LevelCoins(mapJSON)
     ) {}
 };
 
@@ -621,6 +695,10 @@ protected:
         recalculateCollisionRectangles();
     }
 public:
+    // Returns the collision rectangle
+    Rectangle characterRectangleReturn() {
+        return characterRectangle;
+    }
     // Resets the character to its default position and clears acceleration
     void reset() {
         characterPosition = defaultPosition;
