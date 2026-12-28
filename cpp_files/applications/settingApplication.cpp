@@ -9,10 +9,13 @@
 #include <vector>
 #include <iostream>
 #include <cstdint>
+#include <fstream>
+#include <nlohmann/json.hpp>
 
 static uint8_t openWindow; // Currently open window in teh sidemenu
 static bool firstLaunch = true; // 
 static Vector2 mouse; // Mouse Position
+static nlohmann::json settingsFile;
 
 // An Itemin the sidemenu
 class sideMenuItem {
@@ -68,7 +71,12 @@ static void applySettings() {
 
 static Butten applyButten(windowSize.x / 60, windowSize.y - (windowSize.y / 60) - 15 - 5 * 2, 15, "Apply", applySettings, 0.5f, 10, 5, secondaryColor);
 
-static void input() {
+// Input for the whole application
+static bool input() {
+    if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_C)) {
+        openApplication = 0;
+        return true;
+    }
     mouse = GetMousePosition();
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         switch (openWindow) {
@@ -85,9 +93,7 @@ static void input() {
         }
         applyButten.registerInput();
     }
-    if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_C)) {
-        openApplication = 0;
-    }
+    return false;
 }
 
 // Creates the displaymenus options
@@ -117,29 +123,42 @@ static void renderSideMenu() {
     DrawLine(windowSize.x / 5, 0, windowSize.x / 5, windowSize.y, secondaryColor);
 }
 
-
+// Renders the welcome screen
 static void renderMainMenu() {
     DrawCenteredText("Welcome to the Settings app", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
 }
 
-
+// Renders the displaymenu
 static void renderDisplayMenu() {
     DrawCenteredText("Welcome to the displaysettings menu", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
 }
 
-
+// Renders a theoretical "other" menu
 static void renderOtherMenu() {
     DrawCenteredText("Welcome to the othersettings menu", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
 }
 
-
-void runSettingsApplication() {
-    if (firstLaunch) {
-        createSideMenu();
-        createDisplayMenuOptions();
-        firstLaunch = false;
+// Function called at the start to create and set up variables
+static void launchFunc() {
+    if (std::fstream("settings_files/settings.json").good()) {
+        std::ifstream inFile("settings_files/settings.json");
+        settingsFile = nlohmann::json::parse(inFile, nullptr, false);
     }
-    input();
+    createSideMenu();
+    createDisplayMenuOptions();
+}
+
+// Function called at the end to delete variables and free memory
+static void closeFunc() {
+    settingsFile.clear();
+}
+
+// Main apllication function
+void runSettingsApplication() {
+    if (firstLaunch) {launchFunc(); firstLaunch = false;}
+
+    if (input() || openApplication == 0) {firstLaunch = true; return;}
+
     ClearBackground(primaryColor);
     switch (openWindow) {
         case 0: renderDisplayMenu(); break;
@@ -147,4 +166,6 @@ void runSettingsApplication() {
         default: renderMainMenu(); break;
     }
     renderSideMenu();
+
+    if (openApplication == 0) {firstLaunch = true; return;}
 }
