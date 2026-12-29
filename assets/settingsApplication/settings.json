@@ -1,0 +1,68 @@
+[
+    {
+        "name": "Display",
+        "standard": true,
+        "priority": true,
+        "settings": [
+            {
+                "name": "Display Size",
+                "type": "dropDown",
+                "file": "settings_files/settings.json",
+                "optionName": "resolution",
+                "values": [
+                    {
+                        "name": "720p",
+                        "x": 1280,
+                        "y": 720
+                    },
+                    {
+                        "name": "1080p",
+                        "x": 1920,
+                        "y": 1080
+                    },
+                    {
+                        "name": "1440p",
+                        "x": 2560,
+                        "y": 1440
+                    },
+                    {
+                        "name": "4k/2160p",
+                        "x": 3840,
+                        "y": 2160
+                    }
+                ]
+            },
+            {
+                "name": "Windowed",
+                "type": "bool",
+                "file": "settings_files/settings.json",
+                "optionName": "windowed"
+            },
+            {
+                "name": "FPS Limit",
+                "type": "bool",
+                "file": "settings_files/settings.json",
+                "optionName": "FPSLimited"
+            },
+            {
+                "name": "FPS Limit",
+                "type": "int",
+                "file": "settings_files/settings.json",
+                "optionName": "FPSLimit"
+            }
+        ]
+    },
+    {
+        "name": "Security",
+        "standard": true,
+        "priority": true,
+        "settings": [
+            {
+                "name": "Require Password",
+                "type": "bool",
+                "file": "settings_files/security.json",
+                "optionName": "requrePassword"
+            }
+        ]
+    }
+]

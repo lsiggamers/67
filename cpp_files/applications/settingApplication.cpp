@@ -12,15 +12,21 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-static uint8_t openWindow; // Currently open window in teh sidemenu
+static uint8_t openWindow; // Currently open window in the sidemenu
 static bool firstLaunch = true; // 
 static Vector2 mouse; // Mouse Position
-static nlohmann::json settingsFile;
+static nlohmann::json standardSettingsFile; // Template for what settings should be present
 
-// An Itemin the sidemenu
-class sideMenuItem {
+// An option in a menu
+class SettingControl {
+
+};
+
+// An Item in the sidemenu
+class SideMenuItem {
+private:
+    std::vector<SettingControl> settings;
 public:
-#define padding 500
     std::string menuName;
     uint8_t menuNum;
     Rectangle rec;
@@ -32,11 +38,21 @@ public:
     }
 
     // Render the menuitem
-    void render() {
+    void sideMenuRender() {
         if (CheckCollisionPointRec(GetMousePosition(), rec)) {
             DrawRectangleRounded(rec, 0.4f, 10, GRAY);
         }
-        DrawText(menuName.c_str(), rec.x + windowSize.y / padding * 2, rec.y + windowSize.y / padding, fontSize, secondaryColor);
+        DrawText(menuName.c_str(),
+                rec.x + windowSize.y / 500 * 2,
+                rec.y + windowSize.y / 500,
+                fontSize,
+                secondaryColor
+            );
+    }
+
+    // Render the main page
+    void pageRender() {
+        
     }
 
     // Set the position of the menuItem
@@ -46,27 +62,32 @@ public:
     }
 
     // Default constructer
-    sideMenuItem(int num, std::string name, int posX = -1, int posY = -1) 
-    : menuNum(num), menuName(name) {
-        if (posX != -1) {
-            rec.x = posX;
-        } else {
-            rec.x = windowSize.x / 60;
+    SideMenuItem(int num,
+                 const std::string& name,
+                 const nlohmann::json& settingsJson)
+        : menuNum(num), menuName(name) {
+
+        if (settingsJson.is_array()) {
+            settings.reserve(settingsJson.size());
+
+            for (const auto& setting : settingsJson) {
+                if (setting.is_object()) {
+                    // settings.emplace_back(setting);
+                }
+            }
         }
-        if (posY != -1) {
-            rec.y = posY;
-        }
+
         rec.width = 200;
         rec.height = windowSize.y / 30;
-        fontSize = windowSize.y / 30 - (windowSize.y / padding * 2);
+        fontSize = windowSize.y / 30 - (windowSize.y / 500 * 2);
     }
 };
 
-static std::vector<sideMenuItem> sideMenu; // Vector of the menus listed in the sideMenu
+static std::vector<SideMenuItem> sideMenu; // Vector of the menus listed in the sideMenu
 
 // Applys all changes to relavant .json files.
 static void applySettings() {
-    std::cout << "Apply function called\n";
+    std::cout << "Apply function called\n"; // Temp untill actual func is created
 }
 
 static Butten applyButten(windowSize.x / 60, windowSize.y - (windowSize.y / 60) - 15 - 5 * 2, 15, "Apply", applySettings, 0.5f, 10, 5, secondaryColor);
@@ -85,9 +106,9 @@ static bool input() {
             break;
         }
     
-        for (sideMenuItem i : sideMenu) {
-            if (CheckCollisionPointRec(mouse, i.rec)) {
-                i.open();
+        for (SideMenuItem& item : sideMenu) {
+            if (CheckCollisionPointRec(mouse, item.rec)) {
+                item.open();
                 break;
             }
         }
@@ -96,19 +117,25 @@ static bool input() {
     return false;
 }
 
-// Creates the displaymenus options
-static void createDisplayMenuOptions() {
-   
-}
-
 // creates the sidemenu vector
 static void createSideMenu() {
     applyButten.changePosition(windowSize.x / 60, windowSize.y - (windowSize.y / 60) - 15 - 2 * 5);
     sideMenu.clear();
-    sideMenu.push_back(sideMenuItem(0, "Display"));
-    sideMenu.push_back(sideMenuItem(1, "Other"));
+    
+    for (std::size_t i = 0; i < standardSettingsFile.size(); ++i) {
+        const auto& item = standardSettingsFile.at(i);
 
-    for (int i = 0; i < sideMenu.size(); i++) {
+        if (item.is_object() && item.contains("name") &&
+            item["name"].is_string()) {
+            sideMenu.emplace_back(
+                static_cast<int>(i),
+                item["name"].get<std::string>(),
+                item.value("settings", nlohmann::json::array())
+            );
+        }
+    }
+
+    for (std::size_t i = 0; i < sideMenu.size(); i++) {
         sideMenu.at(i).setPosition(windowSize.x / 60, i * (windowSize.y / 30) + i * 5 + windowSize.x / 60);
     }
 
@@ -116,41 +143,38 @@ static void createSideMenu() {
 
 // Draws the sidemenu
 static void renderSideMenu() {
-    for (sideMenuItem& menuItem : sideMenu) {
-        menuItem.render();
+    for (SideMenuItem& menuItem : sideMenu) {
+        menuItem.sideMenuRender();
     }
     applyButten.draw();
     DrawLine(windowSize.x / 5, 0, windowSize.x / 5, windowSize.y, secondaryColor);
 }
 
-// Renders the welcome screen
-static void renderMainMenu() {
-    DrawCenteredText("Welcome to the Settings app", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
-}
-
-// Renders the displaymenu
-static void renderDisplayMenu() {
-    DrawCenteredText("Welcome to the displaysettings menu", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
-}
-
-// Renders a theoretical "other" menu
-static void renderOtherMenu() {
-    DrawCenteredText("Welcome to the othersettings menu", windowSize.x / 2, windowSize.y / 2, 40, secondaryColor);
-}
-
 // Function called at the start to create and set up variables
 static void launchFunc() {
-    if (std::fstream("settings_files/settings.json").good()) {
-        std::ifstream inFile("settings_files/settings.json");
-        settingsFile = nlohmann::json::parse(inFile, nullptr, false);
+    const std::string fileString = "assets/settingsApplication/settings.json";
+    if (!std::fstream(fileString).good()) {
+        openApplication = 0;
+        return;
     }
+    std::ifstream inFile(fileString);
+    if (!inFile.is_open()) {
+        openApplication = 0;
+        return;
+    }
+    standardSettingsFile = nlohmann::json::parse(inFile, nullptr, false);
+    if (standardSettingsFile.is_discarded() || !standardSettingsFile.is_array()) {
+        openApplication = 0;
+        standardSettingsFile.clear();
+        return;
+    }
+    inFile.close();
     createSideMenu();
-    createDisplayMenuOptions();
 }
 
 // Function called at the end to delete variables and free memory
 static void closeFunc() {
-    settingsFile.clear();
+    standardSettingsFile.clear();
 }
 
 // Main apllication function
@@ -160,11 +184,8 @@ void runSettingsApplication() {
     if (input() || openApplication == 0) {firstLaunch = true; return;}
 
     ClearBackground(primaryColor);
-    switch (openWindow) {
-        case 0: renderDisplayMenu(); break;
-        case 1: renderOtherMenu(); break;
-        default: renderMainMenu(); break;
-    }
+    sideMenu.at(openWindow).pageRender();
+
     renderSideMenu();
 
     if (openApplication == 0) {firstLaunch = true; return;}
